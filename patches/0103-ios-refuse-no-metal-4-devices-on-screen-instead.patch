@@ -1,0 +1,164 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joshua Guardino <jtc.guardino@gmail.com>
+Date: Fri, 1 Jan 2027 08:35:43 +0000
+Subject: [PATCH] ios: refuse no-Metal-4 devices on screen instead of aborting
+
+The Older hardware CPU BC decode cannot make an A14 iPad Air 4 (or an
+iPhone 13 and earlier, or an A16) run a game: the NVN layer is Metal 4
+only, so mtl_init aborted with MDIE, which reads as a crash. Check
+MTLGPUFamilyMetal4 in front_ios_device_check, log the GPU's BC and
+Metal 4 support and the DM_BC_CPU value at boot, and show the reason
+on screen. Also let the Build page's baked DM_BC_CPU=1 in dm/env.txt
+apply in player builds instead of being skipped as a launcher key,
+and say in the Older hardware note that it does not add Metal 4.
+
+Upstream-Status: fork-only
+Reason: Older hardware CPU BC decode is fork-only (0101); a no-Metal-4 device must be refused on screen, not abort
+Issue: none
+
+---
+ dm/games/settings.tsv                |  2 +-
+ dm/gfx/nvn/nvn_mtl.m                 |  2 +-
+ dm/ios/Sources/main.m                | 30 +++++++++++++++++++---------
+ dm/ios/tests/test_bc_device_check.py | 30 ++++++++++++++++++++++------
+ 4 files changed, 47 insertions(+), 17 deletions(-)
+
+diff --git a/dm/games/settings.tsv b/dm/games/settings.tsv
+index 5df6504..cc75a8c 100644
+--- a/dm/games/settings.tsv
++++ b/dm/games/settings.tsv
+@@ -36,7 +36,7 @@ DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	Custom viewport	Sizes and moves
+ DM_PICTURE_FIT	choice	fit=Fit,fill=Fill,stretch=Stretch	fit	platform:ios	Game	Picture	Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals.
+ DM_PORT_MODS	choice	all=All mods,off=Off,exefs=ExeFS (.pchtxt / .ips) only,slot1=Mod slot 1 only,slot2=Mod slot 2 only,slot3=Mod slot 3 only	all	always	Game	Mods	ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.	level=basic
+ DM_PORT_MODS_DIR	choice	default=Beside or inside NSP folder (mods/),nsp_sibling=Alongside NSP folder (../mods),nsp_inner=Inside NSP folder (mods/),documents=Documents / App Support,icloud=iCloud Drive › nxnative Mods,cheats=Cheats folder (cheats/)	default	always	Game	Mods folder	Where the build looks for mods (beside or inside the NSP folder by default).	level=basic
+-DM_BC_CPU	choice	auto=Automatic,1=On,0=Off	auto	always	Game	Older hardware	CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch.	level=basic
++DM_BC_CPU	choice	auto=Automatic,1=On,0=Off	auto	always	Game	Older hardware	CPU decoding of BC textures for GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch. This does not add Metal 4: a device without Metal 4 (iPhone 13 and earlier, A14 iPads) still cannot run the games.	level=basic
+ DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	Picture size	Relative to Fit, in landscape.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	Horizontal position	Negative moves left; positive moves right.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	Vertical position	Negative moves up; positive moves down.	needs=DM_VIEWPORT_CUSTOM=1
+diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
+index 0b019a5..6805241 100644
+--- a/dm/gfx/nvn/nvn_mtl.m
++++ b/dm/gfx/nvn/nvn_mtl.m
+@@ -1661,7 +1661,7 @@ static void mtl_init_once(void) {
+     }
+     if (no4) {
+         const char *why = re ? re.localizedDescription.UTF8String : "";
+-        if (!atomic_load_explicit(&g_classic_ok, memory_order_relaxed)) { dm_session_events_end_boot_failed(); MDIE("the Metal device %s has no Metal 4 (%s%s%s), which the NVN layer needs; a virtual Mac's paravirtualized GPU has none", g_dev.name.UTF8String, no4, *why ? ": " : "", why); }
++        if (!atomic_load_explicit(&g_classic_ok, memory_order_relaxed)) { dm_session_events_end_boot_failed(); MDIE("the Metal device %s has no Metal 4 (%s%s%s), which the NVN layer needs: an iPhone needs an A17 Pro or later, an iPad an M1 or later (Older hardware CPU BC decoding cannot add Metal 4); a virtual Mac's paravirtualized GPU has none", g_dev.name.UTF8String, no4, *why ? ": " : "", why); }
+         g_res = g_tmp_res = g_snap_res = nil; g_q4 = nil; g_classic = 1;
+         g_ev = [g_dev newSharedEvent];
+         g_keep = [NSMutableArray array];
+diff --git a/dm/ios/Sources/main.m b/dm/ios/Sources/main.m
+index 97f5c4b..98a5e77 100644
+--- a/dm/ios/Sources/main.m
++++ b/dm/ios/Sources/main.m
+@@ -219,20 +219,31 @@ const char *front_ios_boot_message(void) { return g_boot_message[0] ? g_boot_mes
+ static bool g_hud_enabled_from_saved_choice;
+ bool front_ios_hud_enabled_from_saved_choice(void) { return g_hud_enabled_from_saved_choice; }
+ 
+-// Why this device cannot run the games: its GPU has no BC texture formats, which the games' textures use and the host does not decompress (dm/gfx/tex/README.md; the A16 and older,
+-// GitHub issue #704), so the screen says so instead of Metal aborting at the game's first BC texture. NULL on a supported device. Called by startGame (front_ios.m) once the launcher has set
++// Why this device cannot run the games: no Metal 4 (the NVN layer needs it; A14 and older, A16), or no BC texture formats with CPU BC decoding turned off
++// (dm/gfx/tex/README.md; GitHub issue #704), so the screen says so instead of the host aborting in mtl_init or at the game's first BC texture. NULL on a supported device. Called by startGame (front_ios.m) once the launcher has set
+ // its switches, so this device check gives front_hud_env() a chance to enable the Performance HUD at Play (GitHub issue #840).
+ const char *front_ios_device_check(void) {
+-    static char msg[320]; static int done;
++    static char msg[512]; static int done;
+     if (done++) return msg[0] ? msg : NULL;
+     id<MTLDevice> gpu = MTLCreateSystemDefaultDevice();   // the system default device, the one the graphics layers take (mtl_init repeats this check for the other routes)
+-    if (gpu.supportsBCTextureCompression) return NULL;
+-    if (dm_bc_cpu_enabled(0)) {   // iPhone 13 and earlier: BC textures decode on the CPU (bc_cpu.c)
+-        fprintf(stderr, "boot: this GPU (%s) has no BC textures, decoding them on the CPU (DM_BC_CPU=0 turns this off)\n", gpu ? gpu.name.UTF8String : "no Metal device");
+-        return NULL;
++    const char *name = gpu ? gpu.name.UTF8String : "no Metal device";
++    int bc = gpu && gpu.supportsBCTextureCompression;
++    int metal4 = gpu && [gpu supportsFamily:MTLGPUFamilyMetal4];
++    const char *bc_cpu_env = getenv("DM_BC_CPU");
++    fprintf(stderr, "boot: device GPU %s, BC textures %s, Metal 4 %s, DM_BC_CPU=%s, CPU BC decode %s\n",
++            name, bc ? "yes" : "no", metal4 ? "yes" : "no", bc_cpu_env ?: "auto (unset)",
++            dm_bc_cpu_enabled(bc) ? "on" : "off");
++    // The NVN layer is Metal 4 only (MTL4CommandQueue, residency sets, argument tables in nvn_mtl.m): a GPU
++    // without it (A14 iPad Air 4, iPhone 13 and earlier, A16) cannot present a game at all, and the Older
++    // hardware CPU BC decode does not change that. Say so on screen instead of aborting in mtl_init.
++    if (!metal4) {
++        snprintf(msg, sizeof msg, "This device's GPU (%s) has no Metal 4, which the games need to draw. The Older hardware setting only decodes BC textures on the CPU; it cannot add Metal 4. It needs an iPhone 15 Pro or newer (A17 Pro chip or later) or an iPad with an M1 chip or later.", name);
++        fprintf(stderr, "[RED] boot: %s\n", msg);
++        return msg;
+     }
+-    snprintf(msg, sizeof msg, "This device's GPU (%s) cannot read BC-compressed textures, which the games use, and DM_BC_CPU=0 turns CPU decoding off. It needs an iPhone 15 Pro or newer (A17 Pro chip or later) or an iPad with an M1 chip or later.",
+-             gpu ? gpu.name.UTF8String : "no Metal device");
++    if (bc) return NULL;
++    if (dm_bc_cpu_enabled(0)) return NULL;   // BC textures decode on the CPU (bc_cpu.c); the boot line above says so
++    snprintf(msg, sizeof msg, "This device's GPU (%s) cannot read BC-compressed textures, which the games use, and DM_BC_CPU=0 turns CPU decoding off. It needs an iPhone 15 Pro or newer (A17 Pro chip or later) or an iPad with an M1 chip or later.", name);
+     fprintf(stderr, "[RED] boot: %s\n", msg);
+     return msg;
+ }
+@@ -276,6 +287,7 @@ static bool boot_switches(NSString *doc, NSString *res) {
+     NSData *settings_data = [NSData dataWithContentsOfFile:[res stringByAppendingPathComponent:@"dm/launcher.json"]];
+     NSDictionary *settings_file = settings_data ? [NSJSONSerialization JSONObjectWithData:settings_data options:0 error:nil] : nil;
+     for (NSDictionary *row in settings_file[@"settings"]) if ([row[@"env"] isKindOfClass:NSString.class]) [launcher_keys addObject:row[@"env"]];
++    [launcher_keys removeObject:@"DM_BC_CPU"];   // the Build page's Older hardware switch bakes DM_BC_CPU=1 into dm/env.txt: a build choice, not a diagnostic file, so it must apply
+ #endif
+     for (NSString *ef in @[variantEnv, [doc stringByAppendingPathComponent:@"env.txt"], [res stringByAppendingPathComponent:@"dm/env.txt"]]) {
+         BOOL required = [ef isEqualToString:variantEnv];
+diff --git a/dm/ios/tests/test_bc_device_check.py b/dm/ios/tests/test_bc_device_check.py
+index c545617..3dd472a 100644
+--- a/dm/ios/tests/test_bc_device_check.py
++++ b/dm/ios/tests/test_bc_device_check.py
+@@ -22,31 +22,49 @@ class BCDeviceCheckTests(unittest.TestCase):
+ #import <Metal/Metal.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+-static int supports_bc;
++static int supports_bc, supports_metal4;
+ @interface FixtureGPU : NSObject
+ @property(readonly) BOOL supportsBCTextureCompression;
+ @property(readonly) NSString *name;
++- (BOOL)supportsFamily:(MTLGPUFamily)family;
+ @end
+ @implementation FixtureGPU
+ - (BOOL)supportsBCTextureCompression { return supports_bc; }
++- (BOOL)supportsFamily:(MTLGPUFamily)family { return family == MTLGPUFamilyMetal4 && supports_metal4; }
+ - (NSString *)name { return @"Fixture GPU"; }
+ @end
+ static id<MTLDevice> fixture_device(void) { return (id<MTLDevice>)[FixtureGPU new]; }
+ #define MTLCreateSystemDefaultDevice fixture_device
++#include <string.h>
++static int dm_bc_cpu_enabled(int device_supports_bc) {
++    const char *v = getenv("DM_BC_CPU");
++    if (!v || !*v || !strcmp(v, "auto")) return !device_supports_bc;
++    if (!strcmp(v, "0") || !strcmp(v, "off")) return 0;
++    return 1;
++}
+ ''' + check + '''
+ int main(int argc, char **argv) { @autoreleasepool {
+-    supports_bc = atoi(argv[1]);
++    supports_bc = atoi(argv[1]); supports_metal4 = atoi(argv[2]);
+     return front_ios_device_check() ? 1 : 0;
+ } }
+ ''')
+         cls.executable = root / 'check'
+         subprocess.run(['clang', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'Metal', str(source), '-o', str(cls.executable)], check=True)
+ 
+-    def test_device_check_requires_bc_texture_support(self):
+-        for supports_bc, expected in [(0, 1), (1, 0)]:
+-            with self.subTest(supports_bc=supports_bc):
+-                result = subprocess.run([str(self.executable), str(supports_bc)], capture_output=True, text=True)
++    def test_device_check(self):
++        # (BC textures, Metal 4, DM_BC_CPU, refused): no Metal 4 (A14, iPhone 13 and earlier) is refused
++        # however BC is set; with Metal 4, no BC is allowed by CPU decoding unless DM_BC_CPU=0
++        cases = [(1, 1, None, 0), (0, 1, None, 0), (0, 1, '1', 0), (0, 1, '0', 1),
++                 (0, 0, None, 1), (0, 0, '1', 1), (1, 0, None, 1)]
++        for supports_bc, supports_metal4, bc_cpu, expected in cases:
++            with self.subTest(bc=supports_bc, metal4=supports_metal4, bc_cpu=bc_cpu):
++                env = {'PATH': '/usr/bin:/bin'}
++                if bc_cpu is not None:
++                    env['DM_BC_CPU'] = bc_cpu
++                result = subprocess.run([str(self.executable), str(supports_bc), str(supports_metal4)],
++                                        capture_output=True, text=True, env=env)
+                 self.assertEqual(result.returncode, expected, result.stderr)
++                self.assertIn('Metal 4', result.stderr)
+ 
+ 
+ if __name__ == '__main__':
