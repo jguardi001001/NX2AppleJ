@@ -92,20 +92,62 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
     }
 
     /// The shell draws Stretch itself (ShellMain.m: the game view is scaled so the engine's fitted 16:9 picture covers the
-    /// screen), so it adds the choice to the engine's Picture row (Fit, Fill) when present, and supplies a Fit / Stretch
-    /// Picture row itself for newer engines whose `launcher.json` no longer emits `DM_PICTURE_FIT`.
+    /// screen), so it normalises the engine's Picture row to Fit, Fill, Stretch in that order, and supplies the whole
+    /// row itself for engines whose `launcher.json` omits `DM_PICTURE_FIT` or one of the choices.
     public static let fitOption = ["fit", "Fit"]
+    public static let fillOption = ["fill", "Fill"]
     public static let stretchOption = ["stretch", "Stretch"]
-    public static let stretchNote = "Stretch fills the screen without cropping, but the picture is stretched to the screen's shape."
+    public static let stretchNote = "Fill crops the picture to the screen. Stretch fills the screen without cropping, but the picture is stretched to the screen's shape."
 
     func withShellPictureFit() -> LauncherProfile {
         var copy = self
         for i in copy.settings.indices where copy.settings[i].env == "DM_PICTURE_FIT" && copy.settings[i].kind == "choice" {
-            guard var options = copy.settings[i].options, !options.contains(where: { $0.first == Self.stretchOption[0] }) else { continue }
-            options.append(Self.stretchOption)
-            copy.settings[i].options = options
-            if !copy.settings[i].note.isEmpty { copy.settings[i].note += " " }
-            copy.settings[i].note += Self.stretchNote
+            let existing = copy.settings[i].options ?? []
+            func option(_ fallback: [String]) -> [String] {
+                existing.first(where: { $0.first == fallback[0] }) ?? fallback
+            }
+            let normalized = [option(Self.fitOption), option(Self.fillOption), option(Self.stretchOption)]
+            let changed = normalized.map { $0.first } != existing.map { $0.first }
+            copy.settings[i].options = normalized
+            if changed && !copy.settings[i].note.contains("Stretch") {
+                if !copy.settings[i].note.isEmpty { copy.settings[i].note += " " }
+                copy.settings[i].note += Self.stretchNote
+            }
+        }
+        return copy
+    }
+
+    /// The mod chooser rows, supplied when an older engine's `launcher.json` omits them. ExeFS code-patch mods
+    /// (.pchtxt, .ips, .ips32) in a mods folder are baked into the game when it is built, so a change here
+    /// counts from the next build. Named mods appear once sync-settings has listed them in the profile.
+    public static let modsOptions = [["all", "All mods"], ["off", "Off"],
+                                     ["exefs", "ExeFS (.pchtxt / .ips) only"],
+                                     ["slot1", "Mod slot 1 only"], ["slot2", "Mod slot 2 only"],
+                                     ["slot3", "Mod slot 3 only"]]
+    public static let modsDirOptions = [["default", "Beside or inside NSP folder (mods/)"],
+                                        ["nsp_sibling", "Alongside NSP folder (../mods)"],
+                                        ["nsp_inner", "Inside NSP folder (mods/)"],
+                                        ["documents", "Documents / App Support"],
+                                        ["icloud", "iCloud Drive › nxnative Mods"],
+                                        ["cheats", "Cheats folder (cheats/)"]]
+
+    func withShellModsRows() -> LauncherProfile {
+        var copy = self
+        let rows: [(String, String, String, String, [[String]])] = [
+            ("DM_PORT_MODS", "Mods", "ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.", "all", Self.modsOptions),
+            ("DM_PORT_MODS_DIR", "Mods folder", "Where the build looks for mods (beside or inside the NSP folder by default).", "default", Self.modsDirOptions),
+        ]
+        for (env, label, note, def, options) in rows where !copy.settings.contains(where: { $0.env == env }) {
+            let row = LauncherSetting(env: env, kind: "choice", section: "Game", label: label, note: note,
+                                      def: def, needs: nil, level: "basic", options: options,
+                                      min: nil, max: nil, step: nil, on: nil, off: nil)
+            if let anchor = copy.settings.firstIndex(where: { $0.env == "DM_PICTURE_FIT" }) {
+                copy.settings.insert(row, at: anchor + 1)
+            } else if let lastGame = copy.settings.lastIndex(where: { $0.sectionTitle == "Game" }) {
+                copy.settings.insert(row, at: lastGame + 1)
+            } else {
+                copy.settings.append(row)
+            }
         }
         return copy
     }
@@ -125,7 +167,7 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
         return copy
     }
 
-    /// Ensures the shell's Picture (Fit / Stretch) setting exists even when the engine's `launcher.json` omits `DM_PICTURE_FIT`.
+    /// Ensures the shell's Picture (Fit / Fill / Stretch) setting exists even when the engine's `launcher.json` omits `DM_PICTURE_FIT`.
     func withShellPictureRow() -> LauncherProfile {
         var copy = withShellPictureFit()
         if copy.settings.contains(where: { $0.env == "DM_PICTURE_FIT" }) {
@@ -140,7 +182,7 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
             def: Self.fitOption[0],
             needs: nil,
             level: nil,
-            options: [Self.fitOption, Self.stretchOption],
+            options: [Self.fitOption, Self.fillOption, Self.stretchOption],
             min: nil,
             max: nil,
             step: nil,

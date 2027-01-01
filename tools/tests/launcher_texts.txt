@@ -23,16 +23,20 @@
 6000
 720p
 8x
+All mods
+Alongside NSP folder (../mods)
 American English
 Auto-hide
 Automatic
 BT.2446
+Beside or inside NSP folder (mods/)
 Brazilian Portuguese
 Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.
 British English
 Buttons by letter
 Canadian French
 Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.
+Cheats folder (cheats/)
 Console mode
 Controllers in the background
 Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.
@@ -43,10 +47,16 @@ Default
 Dimmed
 Display mode
 Docked
+Documents / App Support
 Dutch
 Dynamic resolution
 Encode thread
+ExeFS (.pchtxt / .ips) only
+ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.
+Fill
+Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals.
 Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.
+Fit
 Frame buffering
 Frame generation
 Frame rate
@@ -67,6 +77,7 @@ Higher
 Higher renders more pixels: slower and warmer.
 Hold frames when late
 Horizontal position
+Inside NSP folder (mods/)
 Inward
 Italian
 Japanese
@@ -89,6 +100,11 @@ MetalFX
 Microphone
 Microphone gain
 Mix with other audio
+Mod slot 1 only
+Mod slot 2 only
+Mod slot 3 only
+Mods
+Mods folder
 Mute sound
 Negative moves left; positive moves right.
 Negative moves up; positive moves down.
@@ -98,6 +114,7 @@ Pause when the game window loses focus
 Per keyboard
 Performance
 Performance HUD
+Picture
 Picture size
 Pipeline prebuild
 Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.
@@ -126,6 +143,7 @@ Spanish
 Standard
 Startup shader limit
 Stays above other apps' windows. Fullscreen still works.
+Stretch
 Suspends the game, graphics, and audio until its window is active again.
 Switch 2 controllers
 TV resolution
@@ -139,5 +157,7 @@ Up to one frame more display latency.
 Upscaling
 Uses more GPU time and can increase heat.
 Vertical position
+Where the build looks for mods (beside or inside the NSP folder by default).
 Where the left stick of the on-screen controls sits.
 Window
+iCloud Drive › nxnative Mods

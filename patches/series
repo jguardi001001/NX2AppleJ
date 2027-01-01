@@ -42,3 +42,5 @@
 0096-ios-front-oe-keep-g-quit-gen-across-framework-re.patch
 0098-ios-menu-align-gamemenu-swift-launch-key-locking.patch
 0099-build-seed-verify-packed-romfs-defaults-overlays.patch
+0100-ios-picture-fit-fill-stretch-and-exefs-mod-choos.patch
+0101-gfx-decode-bc-textures-on-the-cpu-for-older-ipho.patch
