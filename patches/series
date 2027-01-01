@@ -45,4 +45,4 @@
 0100-ios-picture-fit-fill-stretch-and-exefs-mod-choos.patch
 0101-gfx-decode-bc-textures-on-the-cpu-for-older-ipho.patch
 0102-ios-older-hardware-setting-for-cpu-bc-decode.patch
-0103-ios-refuse-no-metal-4-devices-on-screen-instead.patch
+0103-ios-cpu-bc-decode-parity-with-v1-5-5-patch-0038.patch

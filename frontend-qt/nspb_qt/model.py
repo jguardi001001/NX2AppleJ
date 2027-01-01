@@ -374,7 +374,7 @@ class Model(QObject):
         else:
             self.older_hardware = bool(raw_older_hardware)
         # Build page Mods picker: the DM_PORT_MODS choice passed as --mods, baked at build time.
-        self.mods_choice = str(self.settings.value('buildModsChoice', 'all') or 'all')
+        self.mods_choice = 'off'   # standalone builds carry no mods; no Mods picker on the Build page
         self._queued_cheat_dir = ''
         self._queued_cheat_file = ''
         raw_sep_romfs = self.settings.value('oneGameSeparateRomfs', False)

@@ -2257,28 +2257,6 @@ class MainWindow(QMainWindow):
         grp.add_row(r_older)
         grp.add_divider()
 
-        # Mods picker (opt.mods): chosen before the build, passed as --mods, patches bake in.
-        r_mods = QWidget()
-        rmo_lay = QHBoxLayout(r_mods)
-        rmo_lay.setContentsMargins(18, 12, 18, 12)
-        rmo_lay.setSpacing(12)
-        mocol = QVBoxLayout()
-        mocol.setSpacing(2)
-        self.mods_title_lbl = QLabel(self.m.t('opt.mods'))
-        self.mods_title_lbl.setObjectName('rowTitle')
-        self.mods_note_lbl = QLabel(self.m.t('opt.mods.note'))
-        self.mods_note_lbl.setObjectName('muted')
-        self.mods_note_lbl.setWordWrap(True)
-        mocol.addWidget(self.mods_title_lbl)
-        mocol.addWidget(self.mods_note_lbl)
-        rmo_lay.addLayout(mocol, 1)
-        self.mods_combo = LauncherComboBox()
-        self.mods_combo.setMinimumWidth(190)
-        self._refresh_mods_combo()
-        self.mods_combo.currentIndexChanged.connect(self._on_mods_combo_changed)
-        rmo_lay.addWidget(self.mods_combo)
-        grp.add_row(r_mods)
-
         return grp
 
     def _on_auto_fetch_cheats_toggled(self, checked: bool) -> None:
@@ -2286,26 +2264,6 @@ class MainWindow(QMainWindow):
 
     def _on_older_hardware_toggled(self, checked: bool) -> None:
         self.m.set_older_hardware(checked)
-
-    def _refresh_mods_combo(self) -> None:
-        from . import build_mods
-        discovered = self.m.discovered_mod_names()
-        values = build_mods.choices(discovered)
-        if self.m.mods_choice not in values:
-            values.append(self.m.mods_choice)
-        self.mods_combo.blockSignals(True)
-        self.mods_combo.clear()
-        for value in values:
-            label = self.m.t(f'launch.opt.DM_PORT_MODS.{value}') if value in build_mods.BASE_CHOICES else value
-            self.mods_combo.addItem(label, value)
-        idx = self.mods_combo.findData(self.m.mods_choice)
-        self.mods_combo.setCurrentIndex(idx if idx >= 0 else 0)
-        self.mods_combo.blockSignals(False)
-
-    def _on_mods_combo_changed(self, idx: int) -> None:
-        value = self.mods_combo.itemData(idx)
-        if value:
-            self.m.set_mods_choice(str(value))
 
     def _open_library_cheats(self, g: lib.LibraryGame) -> None:
         dlg = CheatsDialog(self.m, g, self)
@@ -3880,9 +3838,6 @@ class MainWindow(QMainWindow):
         self.auto_fetch_cheats_note_lbl.setText(t('opt.autoFetchCheats.note'))
         self.older_hardware_title_lbl.setText(t('opt.olderHardware'))
         self.older_hardware_note_lbl.setText(t('opt.olderHardware.note'))
-        self.mods_title_lbl.setText(t('opt.mods'))
-        self.mods_note_lbl.setText(t('opt.mods.note'))
-        self._refresh_mods_combo()
         self.build_cheats_btn.setText(t('cheats.menu'))
         self.build_amiibo_btn.setText(t('amiibo.menuButton'))
 
@@ -4385,7 +4340,6 @@ class MainWindow(QMainWindow):
             self.auto_fetch_cheats_switch.blockSignals(True)
             self.auto_fetch_cheats_switch.setChecked(self.m.auto_fetch_cheats)
             self.auto_fetch_cheats_switch.blockSignals(False)
-        self._refresh_mods_combo()
         if self.older_hardware_switch.isChecked() != self.m.older_hardware:
             self.older_hardware_switch.blockSignals(True)
             self.older_hardware_switch.setChecked(self.m.older_hardware)

@@ -132,7 +132,7 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
                                         ["icloud", "iCloud Drive › nxnative Mods"],
                                         ["cheats", "Cheats folder (cheats/)"]]
     public static let olderHardwareOptions = [["auto", "Automatic"], ["1", "On"], ["0", "Off"]]
-    public static let olderHardwareNote = "CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch. This does not add Metal 4: a device without Metal 4 (iPhone 13 and earlier, A14 iPads) still cannot run the games."
+    public static let olderHardwareNote = "CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch. The device still needs Metal 4 (A14 / iPhone 12 / iPad Air 4 or later)."
 
     func withShellModsRows() -> LauncherProfile {
         var copy = self
