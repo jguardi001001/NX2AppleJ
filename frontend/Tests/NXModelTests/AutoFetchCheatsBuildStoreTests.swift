@@ -188,13 +188,13 @@ import XCTest
         store.startBuild()
         let launch = try XCTUnwrap(runner.launches.last)
         let idx = try XCTUnwrap(launch.arguments.firstIndex(of: "--mods"), "build must pass --mods: \(launch.arguments)")
-        XCTAssertEqual(launch.arguments[idx + 1], "slot1")
-        XCTAssertTrue(store.logTail.contains("slot1"))
+        XCTAssertEqual(launch.arguments[idx + 1], "off", "standalone builds carry no mods, whatever was saved")
+        XCTAssertTrue(store.logTail.contains("off"))
 
         let store2 = makeStore(repo: repo, runner: StartRecordingRunner(), fakeHome: fakeHome)
         XCTAssertEqual(store2.modsChoice, "slot1", "Mods choice must persist in UserDefaults")
         store2.queuedModsChoice = "off"
-        XCTAssertEqual(store2.modsChoiceForBuild, "off", "a queued entry's snapshot wins over the picker")
+        XCTAssertEqual(store2.modsChoiceForBuild, "off", "standalone builds are always mods-off")
     }
 
     func testMacAndIOSFullBuildsPassFetchCheatsAndStandardCheatsDirEvenWhenFolderDoesNotExist() throws {

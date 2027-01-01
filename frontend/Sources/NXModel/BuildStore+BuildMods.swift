@@ -10,9 +10,10 @@ extension BuildStore {
         set { seenShadersProbe.queuedModsChoice = newValue }
     }
 
-    /// The choice this build passes as `--mods`: the queued snapshot, else the Build page picker.
-    /// It wins over the per-game Mods launch option for this build, because the patches bake in now.
-    package var modsChoiceForBuild: String { queuedModsChoice ?? modsChoice }
+    /// Standalone builds carry no mods: the Build page has no Mods picker and every build passes
+    /// `--mods off`, whatever a saved or queued choice from an older launcher says. The mod chooser
+    /// remains in launch options, the shell and the CLI scripts, outside the standalone IPA build.
+    package var modsChoiceForBuild: String { "off" }
 
     /// Where the picker looks for mod names: beside or inside the game's folder (BuildMods).
     package var modsInputDir: String {
