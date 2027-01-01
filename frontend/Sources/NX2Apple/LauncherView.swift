@@ -358,10 +358,9 @@ struct LauncherView: View {
                 _ = stores.dependencies.check()
                 if engine.usesEngineStore { engine.prepareEngine() }   // the release app: its engine store, never git
                 else { engine.syncEngine() }   // a checkout whose engine/ is missing or older than its pin (#214)
-                if repo.isRepo && repo.isGit { repo.checkForUpdates(silent: true) } else { repo.adoptAtLaunch() }
-                updates.checkForUpdate(silent: true)
-                m.checkNxkitUpdate(manual: false)   // nxkit (Beta) updates itself from signed releases, with "Update automatically" on (#1460)
-                _ = m.checkUpstreamUpdates()
+                // This fork never checks for updates by itself: no app, repository, engine, nxkit or upstream
+                // check at launch, so nothing can pull or install over this fork's own changes unasked.
+                // The manual Check for updates buttons in Settings still work when the player presses them.
                 BuildNotifier.shared.watch(m, library: library); runSeedCompressionStartupCheck()   // BuildNotifications.swift
             }
         }
@@ -509,7 +508,6 @@ struct LauncherView: View {
             profileHelpOpen = false
             padFocus.focused = nil
             if page != .library { closeArtwork(save: false) }
-            if page == .builds && performStartupChecks { _ = m.checkUpstreamUpdates() }
         }
         .onChange(of: artworkEditor?.gameID) { id in
             padFocus.scope = id != nil ? "artwork" : currentPadScope

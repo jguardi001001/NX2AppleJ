@@ -4,8 +4,9 @@ import XCTest
 import NXModel
 @testable import NXLauncher
 
-/// The automatic update when the app opens (RepoStore.autoPull): a clean checkout on main fast-forwards to origin/main,
-/// one with local changes is left as it is. A local bare repository stands in for GitHub.
+/// Automatic updates are cut off in this fork: opening the app checks and pulls nothing, even with a saved
+/// on preference, so an upstream pull cannot overwrite this fork's changes. The manual check still counts
+/// how far behind the checkout is. A local bare repository stands in for GitHub.
 @MainActor final class RepoAutoUpdateTests: IsolatedDefaultsTestCase {
     private var temporary: URL!
 
@@ -45,31 +46,35 @@ import NXModel
     }
 
     @MainActor private func open(_ checkout: URL) -> LauncherStores {
-        let mStores = LauncherStores(defaults: testDefaults); let m = mStores.build
+        let mStores = LauncherStores(defaults: testDefaults)
         mStores.repo.path = checkout.path
-        mStores.repo.autoUpdate = true
-        mStores.repo.checkForUpdates(silent: true)   // what the library does when the app opens
-        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !mStores.repo.busy && mStores.repo.behind != nil && (mStores.repo.autoPulled != nil || !mStores.repo.status.isEmpty) }, object: nil)
-        wait(for: [settled], timeout: 20)
+        mStores.repo.autoUpdate = true   // even a saved on preference is ignored in this fork
+        XCTAssertFalse(mStores.repo.autoUpdate)
+        mStores.repo.checkForUpdates(silent: true)   // what the library used to do when the app opens
         return mStores
     }
 
-    @MainActor func testACleanCheckoutOnMainIsUpdatedWhenTheAppOpens() throws {
+    @MainActor func testACleanCheckoutOnMainIsNotUpdatedWhenTheAppOpens() throws {
         let checkout = try fixture()
         let mStores = open(checkout)
-        let m = mStores.build
-        XCTAssertEqual(mStores.repo.autoPulled, 1)
-        XCTAssertEqual(mStores.repo.behind, 0)
-        XCTAssertEqual(try git("log", "-1", "--format=%s", in: checkout), "two")
+        XCTAssertNil(mStores.repo.autoPulled)
+        XCTAssertNil(mStores.repo.behind, "no network check at launch")
+        XCTAssertFalse(mStores.repo.busy)
+        XCTAssertEqual(try git("log", "-1", "--format=%s", in: checkout), "one")
+        // The manual check still counts, and does not pull.
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !mStores.repo.busy && mStores.repo.behind != nil }, object: nil)
+        mStores.repo.checkForUpdates()
+        wait(for: [settled], timeout: 20)
+        XCTAssertEqual(mStores.repo.behind, 1)
+        XCTAssertNil(mStores.repo.autoPulled)
+        XCTAssertEqual(try git("log", "-1", "--format=%s", in: checkout), "one")
     }
 
     @MainActor func testACheckoutWithLocalChangesIsLeftAsItIs() throws {
         let checkout = try fixture()
         try "mine".write(to: checkout.appendingPathComponent("dm/tools/nx_extract/Program.cs"), atomically: true, encoding: .utf8)
         let mStores = open(checkout)
-        let m = mStores.build
         XCTAssertNil(mStores.repo.autoPulled)
-        XCTAssertEqual(mStores.repo.status, m.t("repo.autoSkipped"))
         XCTAssertEqual(try git("log", "-1", "--format=%s", in: checkout), "one")
     }
 }

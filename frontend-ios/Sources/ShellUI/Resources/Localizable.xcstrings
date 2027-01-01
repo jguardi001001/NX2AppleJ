@@ -7233,6 +7233,70 @@
         }
       }
     },
+    "CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU-Dekodierung von BC-Texturen für iPhone 13 und früher und andere GPUs ohne BC-Unterstützung. Automatisch schaltet sie nur ein, wenn die GPU sie braucht, Ein erzwingt sie und Aus lehnt ein solches Gerät beim Start ab. Uploads sind langsamer und dekodierte Texturen brauchen mehr Speicher. Gilt ab dem nächsten Start."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decodificación por CPU de texturas BC para iPhone 13 y anteriores y otras GPU sin compatibilidad BC. Automático lo activa solo cuando la GPU lo necesita, Activado lo fuerza y Desactivado rechaza ese dispositivo al iniciar. Las cargas son más lentas y las texturas decodificadas usan más memoria. Se aplica desde el próximo inicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décodage CPU des textures BC pour iPhone 13 et antérieurs et autres GPU sans prise en charge BC. Automatique ne l'active que lorsque le GPU en a besoin, Activé le force et Désactivé refuse un tel appareil au démarrage. Les envois sont plus lents et les textures décodées utilisent plus de mémoire. S'applique au prochain lancement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decodifica CPU delle texture BC per iPhone 13 e precedenti e altre GPU senza supporto BC. Automatico la attiva solo quando la GPU ne ha bisogno, Attivo la forza e Disattivo rifiuta tale dispositivo all'avvio. I caricamenti sono più lenti e le texture decodificate usano più memoria. Vale dal prossimo avvio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 13以前やBC非対応GPU向けにBCテクスチャをCPUでデコードします。自動はGPUが必要な場合のみ有効化し、オンは強制し、オフはそのようなデバイスを起動時に拒否します。アップロードは遅くなり、デコード済みテクスチャはメモリを多く使います。次回起動から適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 13 이하 및 BC를 지원하지 않는 다른 GPU를 위한 BC 텍스처 CPU 디코딩입니다. 자동은 GPU가 필요할 때만 켜고, 켜짐은 강제하며, 꺼짐은 해당 기기를 시작 시 거부합니다. 업로드가 느려지고 디코딩된 텍스처가 메모리를 더 사용합니다. 다음 실행부터 적용됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decodificação por CPU de texturas BC para iPhone 13 e anteriores e outras GPUs sem suporte a BC. Automático liga apenas quando a GPU precisa, Ligado força e Desligado recusa esse dispositivo na inicialização. Os envios são mais lentos e as texturas decodificadas usam mais memória. Vale a partir da próxima inicialização."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU-avkodning av BC-texturer för iPhone 13 och tidigare och andra GPU:er utan BC-stöd. Automatiskt slår bara på den när GPU:n behöver den, På tvingar den och Av avvisar en sådan enhet vid start. Uppladdningar är långsammare och avkodade texturer använder mer minne. Gäller från nästa start."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为 iPhone 13 及更早机型和其他不支持 BC 的 GPU 在 CPU 上解码 BC 纹理。自动仅在 GPU 需要时开启，开启则强制启用，关闭则在启动时拒绝此类设备。上传更慢，解码后的纹理占用更多内存。下次启动时生效。"
+          }
+        }
+      }
+    },
     "Canadian French": {
       "localizations": {
         "de": {
@@ -27965,6 +28029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前离线，未检查在线库"
+          }
+        }
+      }
+    },
+    "Older hardware": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Hardware"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older hardware"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware antiguo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancien matériel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware meno recente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古いハードウェア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구형 하드웨어"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware antigo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Äldre hårdvara"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧设备"
           }
         }
       }

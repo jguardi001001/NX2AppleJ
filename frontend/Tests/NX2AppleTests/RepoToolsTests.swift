@@ -84,22 +84,24 @@ import NXModel
         let mStores = LauncherStores(defaults: testDefaults); let m = mStores.build
         mStores.repo.path = f.zip.path
         mStores.repo.autoUpdate = auto
-        mStores.repo.adoptAtLaunch(remote: remote ?? "file://" + f.origin.path)
+        // Adoption at launch is cut off in this fork: the manual Settings button is the way in.
+        if auto { mStores.repo.adoptAsGit(remote: remote ?? "file://" + f.origin.path) }
+        else { mStores.repo.adoptAtLaunch(remote: remote ?? "file://" + f.origin.path) }
         guard auto else { return mStores }   // nothing runs, nothing to wait for
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !mStores.repo.busy && !mStores.repo.status.isEmpty && mStores.repo.status != m.t("repo.adopting") }, object: nil)
         wait(for: [settled], timeout: 20)
         return mStores
     }
 
-    @MainActor func testAZipCopyIsConnectedAndUpdatedAtLaunch() throws {
+    @MainActor func testAZipCopyIsConnectedAndUpdatedByHand() throws {
         guard FileManager.default.isExecutableFile(atPath: "/usr/bin/git") else { throw XCTSkip("git is required for the fixture") }
         let f = try fixture()
         XCTAssertEqual(RepoLayout.missingTools(in: f.zip.path), [RepoLayout.romfsImageTool])
         let mStores = openZip(f, auto: true)
         let m = mStores.build
         XCTAssertTrue(mStores.repo.isGit)
-        XCTAssertTrue(mStores.repo.autoAdopted)
-        XCTAssertEqual(mStores.repo.status, String(format: m.t("repo.adoptedAuto"), GitRules.zipCopyBranch()))
+        XCTAssertFalse(mStores.repo.autoAdopted, "manual adoption, nothing automatic at launch")
+        XCTAssertEqual(mStores.repo.status, String(format: m.t("repo.adopted"), GitRules.zipCopyBranch()))
         XCTAssertEqual(RepoLayout.missingTools(in: f.zip.path), [], "the tools of origin/main are there now")
         XCTAssertEqual(try git("rev-parse", "--abbrev-ref", "HEAD", in: f.zip), "main")
         XCTAssertEqual(try String(contentsOf: f.zip.appendingPathComponent(RepoLayout.buildScript), encoding: .utf8), "new")
@@ -140,7 +142,7 @@ import NXModel
         let f = try fixture()
         let mStores = openZip(f, auto: true, remote: "file://" + temporary.appendingPathComponent("does-not-exist.git").path)
         let m = mStores.build
-        XCTAssertEqual(mStores.repo.status, m.t("repo.adoptFailAuto"))
+        XCTAssertEqual(mStores.repo.status, m.t("repo.adoptFail"))
         XCTAssertFalse(mStores.repo.autoAdopted)
         XCTAssertTrue(RepoLayout.isRepo(f.zip.path), "the files are still there")
         XCTAssertEqual(try String(contentsOf: f.zip.appendingPathComponent(RepoLayout.buildScript), encoding: .utf8), "old", "nothing was changed")

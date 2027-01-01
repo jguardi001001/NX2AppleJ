@@ -90,7 +90,7 @@ import NXModel
                 laterBuild.value?.refreshQueueSeenShadersEligibility()
             },
             buildRunning: { laterBuild.value?.running ?? false },
-            autoUpdate: { repo.autoUpdate },
+            autoUpdate: { false },   // automatic updates are cut off in this fork
             log: { log.append($0) })
         laterEngine.value = engineSync
         let devices = DeviceStore(runner: runner, xcrun: xcrun, defaults: defaults)
@@ -110,7 +110,7 @@ import NXModel
             })
         laterBuild.value = build
         build.upstreamChanged = { _ = dependencies.check() }
-        build.nxkitAutoUpdate = { repo.autoUpdate }   // nxkit's own update follows "Update automatically when the app opens" (#1460)
+        build.nxkitAutoUpdate = { false }   // nxkit never updates itself in this fork, manual check only
         if defaults === UserDefaults.standard {
             build.adoptInstalledUpstreams()
         }

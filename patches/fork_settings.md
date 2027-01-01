@@ -24,7 +24,7 @@ ExeFS code-patch mods (.pchtxt, .ips and .ips32 files) go in a `mods` folder bes
 
 ### Older iPhones and iPads
 
-An iPhone 13 or earlier (and an A16 iPhone) has no BC texture formats in its GPU, so BC textures are decoded on the CPU when they upload. This is automatic and needs no setting. It costs CPU time while textures load and the decoded textures take more memory, so a heavy game can run slower or use more memory than on a newer phone. `DM_BC_CPU=1` in env.txt forces CPU decoding on any device, and `DM_BC_CPU=0` turns it off.
+An iPhone 13 or earlier (and an A16 iPhone) has no BC texture formats in its GPU, so BC textures are decoded on the CPU when they upload. The **Older hardware** setting in the game's settings controls this. **Automatic** (the default) turns CPU decoding on only when the GPU needs it, **On** forces it on any device, and **Off** turns it off, so such a device is refused at start. It costs CPU time while textures load and the decoded textures take more memory, so a heavy game can run slower or use more memory than on a newer phone. A change applies from the next launch. `DM_BC_CPU=auto`, `1` or `0` in env.txt sets the same thing.
 
 ### Fork settings in a file
 
@@ -36,4 +36,4 @@ An iPhone 13 or earlier (and an A16 iPhone) has no BC texture formats in its GPU
 | Picture | `DM_PICTURE_FIT` | `fit`, `fill`, `stretch` |
 | Mods | `DM_PORT_MODS` | `all`, `off`, `exefs`, `slot1`, `slot2`, `slot3`, or mod names |
 | Mods folder | `DM_PORT_MODS_DIR` | `default`, `nsp_sibling`, `nsp_inner`, `documents`, `icloud`, `cheats` |
-| CPU BC decoding | `DM_BC_CPU` | automatic, `1`, `0` |
+| Older hardware | `DM_BC_CPU` | `auto`, `1`, `0` |

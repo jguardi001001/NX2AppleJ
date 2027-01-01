@@ -147,20 +147,18 @@ import CryptoKit
 
     // ---- Staging ----
 
-    func testAutomaticUpdatesDownloadVerifyAndStageAFoundRelease() async throws {
+    func testAutomaticUpdatesAreCutOffInThisFork() async throws {
         source.latest = FakeReleaseSource.release(tag: "v0.4.8", digest: digest(zipData))
-        let store = makeStore(automatic: true)
+        let store = makeStore(automatic: true)   // even a saved on preference is ignored
+        XCTAssertFalse(store.automatic)
+        await store.checkForUpdate(silent: true).value
+        XCTAssertEqual(source.latestCalls, 0, "no network check at launch")
+        XCTAssertNil(store.update)
+        // The manual check still finds it, and downloads nothing by itself.
         await store.checkForUpdate().value
-        XCTAssertTrue(store.busy, "the download starts right behind the check")
-        XCTAssertEqual(store.status, text("app.staging", "v0.4.8"))
-        XCTAssertTrue(store.showUpdateSheet)
-        while store.busy { await Task.yield() }
-        XCTAssertEqual(source.downloads.map(\.lastPathComponent), ["NX2Apple-macOS-arm64.zip"])
-        XCTAssertEqual(store.staged?.release.tag, "v0.4.8")
-        XCTAssertEqual(store.staged?.app.lastPathComponent, "NX2Apple.app")
-        XCTAssertEqual(store.status, text("app.ready", "v0.4.8"))
-        XCTAssertNil(store.blocked)
-        XCTAssertTrue(runner.commands.first?.hasPrefix("ditto -x -k ") == true, "\(runner.commands)")
+        XCTAssertEqual(store.update?.tag, "v0.4.8")
+        XCTAssertTrue(source.downloads.isEmpty)
+        XCTAssertNil(store.staged)
     }
 
     func testAChosenUpdateWithoutADigestIsStagedByHandButNotAutomatically() async {
@@ -259,19 +257,16 @@ import CryptoKit
         }
     }
 
-    func testTurningAutomaticOnStagesTheKnownReleaseAndIsSaved() async {
+    func testTurningAutomaticOnDoesNothingInThisFork() async {
         let release = AppUpdate.Release(tag: "v0.4.8", url: "https://example.invalid/a.zip", digest: nil)
         let store = makeStore(automatic: false)
         store.update = release
         store.automatic = true
-        XCTAssertTrue(store.busy)
-        XCTAssertEqual(defaults.object(forKey: AppUpdateStore.automaticKey) as? Bool, true)
-        while store.busy { await Task.yield() }
-        // automatic refuses a release without a digest, and says so
-        XCTAssertNil(store.staged)
-        XCTAssertEqual(store.blocked, text("app.noDigest", "v0.4.8"))
-        store.automatic = false
+        XCTAssertFalse(store.automatic, "automatic updates are cut off in this fork")
+        XCTAssertFalse(store.busy)
         XCTAssertEqual(defaults.object(forKey: AppUpdateStore.automaticKey) as? Bool, false)
+        XCTAssertNil(store.staged)
+        XCTAssertTrue(source.downloads.isEmpty)
     }
 
     // ---- Installing ----

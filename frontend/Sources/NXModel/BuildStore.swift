@@ -299,7 +299,7 @@ func hop(_ body: @escaping @MainActor () -> Void) {
     package var nxkitVersions = NxkitVersionStore()
     package var nxkitAvailability = NxkitBuilder.currentAvailability
     /// "Update automatically when the app opens" (RepoStore.autoUpdate), wired by LauncherStores.
-    package var nxkitAutoUpdate: () -> Bool = { true }
+    package var nxkitAutoUpdate: () -> Bool = { false }   // automatic updates are cut off in this fork
     /// The update's key and its ad hoc signing, replaced by tests (NxkitUpdate.swift).
     package var nxkitPublicKey = NxkitUpdate.publicKey
     package var nxkitPrepare: @Sendable (URL) -> Bool = NxkitVersionStore.prepare

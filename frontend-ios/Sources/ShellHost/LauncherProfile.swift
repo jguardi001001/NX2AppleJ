@@ -117,9 +117,10 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
         return copy
     }
 
-    /// The mod chooser rows, supplied when an older engine's `launcher.json` omits them. ExeFS code-patch mods
-    /// (.pchtxt, .ips, .ips32) in a mods folder are baked into the game when it is built, so a change here
-    /// counts from the next build. Named mods appear once sync-settings has listed them in the profile.
+    /// The mod chooser and Older hardware rows, supplied when an older engine's `launcher.json` omits them.
+    /// ExeFS code-patch mods (.pchtxt, .ips, .ips32) in a mods folder are baked into the game when it is
+    /// built, so a change there counts from the next build. Named mods appear once sync-settings has listed
+    /// them in the profile. Older hardware is CPU BC texture decoding for iPhone 13 and earlier.
     public static let modsOptions = [["all", "All mods"], ["off", "Off"],
                                      ["exefs", "ExeFS (.pchtxt / .ips) only"],
                                      ["slot1", "Mod slot 1 only"], ["slot2", "Mod slot 2 only"],
@@ -130,21 +131,31 @@ public struct LauncherProfile: Decodable, Equatable, Sendable {
                                         ["documents", "Documents / App Support"],
                                         ["icloud", "iCloud Drive › nxnative Mods"],
                                         ["cheats", "Cheats folder (cheats/)"]]
+    public static let olderHardwareOptions = [["auto", "Automatic"], ["1", "On"], ["0", "Off"]]
+    public static let olderHardwareNote = "CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch."
 
     func withShellModsRows() -> LauncherProfile {
         var copy = self
         let rows: [(String, String, String, String, [[String]])] = [
             ("DM_PORT_MODS", "Mods", "ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.", "all", Self.modsOptions),
             ("DM_PORT_MODS_DIR", "Mods folder", "Where the build looks for mods (beside or inside the NSP folder by default).", "default", Self.modsDirOptions),
+            ("DM_BC_CPU", "Older hardware", Self.olderHardwareNote, "auto", Self.olderHardwareOptions),
         ]
+        var insertAt: Int? = nil
         for (env, label, note, def, options) in rows where !copy.settings.contains(where: { $0.env == env }) {
             let row = LauncherSetting(env: env, kind: "choice", section: "Game", label: label, note: note,
                                       def: def, needs: nil, level: "basic", options: options,
                                       min: nil, max: nil, step: nil, on: nil, off: nil)
-            if let anchor = copy.settings.firstIndex(where: { $0.env == "DM_PICTURE_FIT" }) {
-                copy.settings.insert(row, at: anchor + 1)
-            } else if let lastGame = copy.settings.lastIndex(where: { $0.sectionTitle == "Game" }) {
-                copy.settings.insert(row, at: lastGame + 1)
+            if insertAt == nil {
+                if let anchor = copy.settings.firstIndex(where: { $0.env == "DM_PICTURE_FIT" }) {
+                    insertAt = anchor + 1
+                } else if let lastGame = copy.settings.lastIndex(where: { $0.sectionTitle == "Game" }) {
+                    insertAt = lastGame + 1
+                }
+            }
+            if let at = insertAt {
+                copy.settings.insert(row, at: at)
+                insertAt = at + 1
             } else {
                 copy.settings.append(row)
             }
