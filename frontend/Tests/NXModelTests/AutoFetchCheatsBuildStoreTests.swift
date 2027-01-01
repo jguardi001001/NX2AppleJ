@@ -103,6 +103,7 @@ import XCTest
         ap.add_argument('--work-dir')
         ap.add_argument('--from-seed')
         ap.add_argument('--cheat-dir')
+        ap.add_argument('--mods')
         """
         if supportsFetch {
             script += "\nap.add_argument('--fetch-cheats')\n"
@@ -148,6 +149,52 @@ import XCTest
         store1.autoFetchCheats = false
         let store2 = makeStore(repo: repo, runner: StartRecordingRunner(), fakeHome: temporary)
         XCTAssertFalse(store2.autoFetchCheats, "autoFetchCheats false preference must persist in UserDefaults")
+    }
+
+    func testOlderHardwareBuildDefaultsOffAndPersistsAcrossStoreInstances() throws {
+        let repo = try makeMockRepo(supportsFetch: true)
+        let store1 = makeStore(repo: repo, runner: StartRecordingRunner(), fakeHome: temporary)
+        XCTAssertFalse(store1.olderHardwareBuild, "Older hardware must default to off")
+        XCTAssertFalse(store1.olderHardwareForBuild)
+
+        store1.olderHardwareBuild = true
+        let store2 = makeStore(repo: repo, runner: StartRecordingRunner(), fakeHome: temporary)
+        XCTAssertTrue(store2.olderHardwareBuild, "Older hardware preference must persist in UserDefaults")
+        XCTAssertTrue(store2.olderHardwareForBuild)
+        store2.queuedOlderHardware = false
+        XCTAssertFalse(store2.olderHardwareForBuild, "a queued entry's snapshot wins over the form switch")
+    }
+
+    func testModsChoiceDefaultsAllPersistsAndReachesTheBuildCommand() throws {
+        let repo = try makeMockRepo(supportsFetch: true)
+        let tid = "010015100B514000"
+        let fakeHome = temporary.appendingPathComponent("home-mods")
+        let gameDir = temporary.appendingPathComponent("game-mods")
+        try fm.createDirectory(at: gameDir.appendingPathComponent("mods/Cool Mod/exefs"), withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: gameDir.appendingPathComponent("mods/Cool Mod/exefs/patch.pchtxt"))
+        let nsp = gameDir.appendingPathComponent("Game [\(tid)].nsp")
+        let keys = gameDir.appendingPathComponent("prod.keys")
+        try Data("nsp".utf8).write(to: nsp)
+        try Data("keys".utf8).write(to: keys)
+
+        let runner = StartRecordingRunner()
+        let store = makeStore(repo: repo, runner: runner, fakeHome: fakeHome)
+        XCTAssertEqual(store.modsChoice, "all", "Mods picker must default to All mods")
+        store.target = BuildTarget.ios
+        store.slots[0].paths = [nsp.path]
+        store.slots[3].paths = [keys.path]
+        XCTAssertEqual(store.discoveredModNames, ["Cool Mod"])
+        store.modsChoice = "slot1"
+        store.startBuild()
+        let launch = try XCTUnwrap(runner.launches.last)
+        let idx = try XCTUnwrap(launch.arguments.firstIndex(of: "--mods"), "build must pass --mods: \(launch.arguments)")
+        XCTAssertEqual(launch.arguments[idx + 1], "slot1")
+        XCTAssertTrue(store.logTail.contains("slot1"))
+
+        let store2 = makeStore(repo: repo, runner: StartRecordingRunner(), fakeHome: fakeHome)
+        XCTAssertEqual(store2.modsChoice, "slot1", "Mods choice must persist in UserDefaults")
+        store2.queuedModsChoice = "off"
+        XCTAssertEqual(store2.modsChoiceForBuild, "off", "a queued entry's snapshot wins over the picker")
     }
 
     func testMacAndIOSFullBuildsPassFetchCheatsAndStandardCheatsDirEvenWhenFolderDoesNotExist() throws {

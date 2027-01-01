@@ -203,6 +203,20 @@ func hop(_ body: @escaping @MainActor () -> Void) {
     @Published package internal(set) var kwsSupportsSeparateRomfs = true
     @Published package var seenShadersOnly: Bool { didSet { defaults.set(seenShadersOnly, forKey: Self.seenShadersOnlyKey) } }
     @Published package var iosSeenShadersOnly: Bool { didSet { defaults.set(iosSeenShadersOnly, forKey: Self.iosSeenShadersKey) } }
+    /// The Build page's Older hardware switch (BuildStore+OlderHardware.swift): bake `DM_BC_CPU=1` into an
+    /// iPhone build so a standalone IPA decodes BC textures on the CPU on iPhone 13 and earlier. Off by
+    /// default, the engine's Automatic gate already covers those GPUs. Global, like the other build switches.
+    @Published package var olderHardwareBuild: Bool { didSet { defaults.set(olderHardwareBuild, forKey: Self.olderHardwareBuildKey) } }
+    /// The Build page's Mods picker (BuildStore+BuildMods.swift): the DM_PORT_MODS choice for the next
+    /// build, passed as `--mods`. Saved for the chosen game and as the last choice, default All mods.
+    @Published package var modsChoice: String {
+        didSet {
+            defaults.set(modsChoice, forKey: Self.modsChoiceKey)
+            if let tid = detectedGameTitleID16 ?? gameTitleID, !tid.isEmpty {
+                defaults.set(modsChoice, forKey: Self.modsChoiceKey + "." + tid.uppercased())
+            }
+        }
+    }
     @Published package internal(set) var cachedSeenShaders: SeenShadersInfo?
     @Published package internal(set) var queueHasIOSSeenShadersEligible = false
     var seenShadersProbe = SeenShadersProbeState()
@@ -528,6 +542,8 @@ func hop(_ body: @escaping @MainActor () -> Void) {
         kwsSeparateRomfs = defaults.object(forKey: Self.kwsSeparateRomfsKey) as? Bool ?? true
         seenShadersOnly = defaults.bool(forKey: Self.seenShadersOnlyKey)
         iosSeenShadersOnly = defaults.bool(forKey: Self.iosSeenShadersKey)
+        olderHardwareBuild = defaults.bool(forKey: Self.olderHardwareBuildKey)
+        modsChoice = defaults.string(forKey: Self.modsChoiceKey) ?? "all"
         savedKeys = defaults.string(forKey: Self.savedKeysKey) ?? ""
         let savedMNGPath = defaults.string(forKey: Self.macNativeGamesPathKey) ?? ""
         let savedS2ArmPath = defaults.string(forKey: Self.s2armPathKey) ?? ""

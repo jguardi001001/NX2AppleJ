@@ -290,6 +290,8 @@ extension BuildStore {
         }
         queuedIOSSeenShaders = normalizedTarget != BuildTarget.mac ? entry.iosSeenShaders : nil
         queuedAutoFetchCheats = entry.autoFetchCheats
+        queuedOlderHardware = normalizedTarget != BuildTarget.mac ? entry.olderHardware : nil
+        queuedModsChoice = entry.modsChoice
 
         if entry.fastRefresh {
             deferShellPackaging = entry.packageAfter && normalizedTarget != BuildTarget.mac && !exportsOneGame && !exportsFramework
@@ -334,6 +336,8 @@ extension BuildStore {
             queuedSeparateRomfs = nil
             queuedIOSSeenShaders = nil
             queuedAutoFetchCheats = nil
+            queuedOlderHardware = nil
+            queuedModsChoice = nil
             deferShellPackaging = false
             clearActiveQueuedEntryContext()
             return doneNote.isEmpty ? t("queue.cannotStart") : doneNote
@@ -382,6 +386,8 @@ extension BuildStore {
         activeSeparateRomfsBuild = false
         queuedIOSSeenShaders = nil
         queuedAutoFetchCheats = nil
+        queuedOlderHardware = nil
+        queuedModsChoice = nil
         deferShellPackaging = false
         skipStaleCheckForQueuedEntry = false
         clearActiveQueuedEntryContext()

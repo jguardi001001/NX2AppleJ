@@ -18,6 +18,8 @@ package struct TargetCard: View {
                 targetCard(BuildTarget.mac, symbol: "desktopcomputer", title: "build.mac", note: "build.macNote")
                 targetCard(BuildTarget.ios, symbol: "iphone", title: "build.ios", note: "build.iosNote")
             }
+            olderHardwareRow
+            modsRow
             // A Switch 2 game (#445): how far the engine's support goes, for the chosen target. Nothing is blocked: the engine
             // builds both, and one Switch 2 game ran on an iPhone, but no target is tested for every game.
             if build.isSwitch2Game {
@@ -96,10 +98,73 @@ package struct TargetCard: View {
                 .padding(.top, 4)
             }
         }
-        .onAppear { build.refreshSeenShadersInfo() }
-        .onChange(of: build.detectedGameTitleID16) { _ in build.refreshSeenShadersInfo() }
+        .onAppear { build.refreshSeenShadersInfo(); build.loadModsChoiceForCurrentGame() }
+        .onChange(of: build.detectedGameTitleID16) { _ in build.refreshSeenShadersInfo(); build.loadModsChoiceForCurrentGame() }
         .onChange(of: build.target) { _ in build.refreshSeenShadersInfo() }
         .onChange(of: build.buildUpstream) { _ in build.refreshSeenShadersInfo() }
+    }
+
+    /// Older hardware, before the build: bake CPU BC texture decoding into the iPhone app, for a standalone
+    /// IPA that will run on an iPhone 13 or earlier. Always on the Build page, the launcher's own row, so it
+    /// is there before an engine sync and cannot be missed. Only an iPhone build takes it, a Mac build
+    /// leaves it greyed with the note saying why.
+    private var olderHardwareRow: some View {
+        let applies = build.target != BuildTarget.mac
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(loc.t("opt.olderHardware")).font(.manrope(14))
+                Text(loc.t("opt.olderHardware.note"))
+                    .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            Toggle(loc.t("opt.olderHardware"), isOn: $build.olderHardwareBuild)
+                .toggleStyle(LauncherSwitchStyle()).labelsHidden().disabled(build.running || !applies)
+                .padTarget("set.build.olderHardware", scope: "main", enabled: !build.running && applies,
+                           activate: { if !build.running && applies { build.olderHardwareBuild.toggle() } },
+                           adjust: { _ in if !build.running && applies { build.olderHardwareBuild.toggle() } })
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .background(LauncherPalette.card, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(LauncherPalette.cardBorder))
+        .padding(.top, 4)
+        .opacity(applies ? 1 : 0.55)
+    }
+
+    /// Mods, before the build: the patches bake into the game, so the choice is made here and passed as
+    /// `--mods`, winning over the game's Mods launch option for this build. Discovered mod names from the
+    /// mods folder beside or inside the game folder join All mods / Off / ExeFS only / Mod slot 1 to 3.
+    private var modsRow: some View {
+        let discovered = build.discoveredModNames
+        let options = BuildMods.choices(discovered: discovered).map { value in
+            (value: value, label: BuildMods.baseChoices.contains(value) ? loc.t("launch.opt.DM_PORT_MODS." + value) : value)
+        }
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(loc.t("opt.mods")).font(.manrope(14))
+                Text(loc.t("opt.mods.note"))
+                    .font(DS.Font.callout).foregroundStyle(DS.Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            LauncherDropdown(options: options, selection: build.modsChoice, label: loc.t("opt.mods"), style: .button) {
+                build.modsChoice = $0
+            }
+            .disabled(build.running)
+            .padTarget("set.build.mods", scope: "main", enabled: !build.running,
+                       activate: { if !build.running { cycleMods(options.map(\.value), by: 1) } },
+                       adjust: { if !build.running { cycleMods(options.map(\.value), by: $0) } })
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .background(LauncherPalette.card, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(LauncherPalette.cardBorder))
+        .padding(.top, 4)
+    }
+
+    private func cycleMods(_ values: [String], by: Int) {
+        guard !values.isEmpty else { return }
+        let index = values.firstIndex(of: build.modsChoice) ?? 0
+        build.modsChoice = values[(index + by + values.count) % values.count]
     }
 
     private var autoFetchCheatsRow: some View {

@@ -56,7 +56,11 @@ package enum GameMenuText {
     }
 
     /// The env file of an iPhone or iPad build: the menu's words, touch submenu words, and screenshot toasts.
-    package static func envFile(_ t: (String) -> String) -> String {
+    /// `olderHardware` is the Build page's Older hardware switch: on bakes `DM_BC_CPU=1` into the app, so a
+    /// standalone IPA decodes BC textures on the CPU (iPhone 13 and earlier) whatever the launch options say.
+    /// Off bakes nothing, so the per-game Older hardware launch option (Automatic by default) decides.
+    package static func envFile(_ t: (String) -> String, olderHardware: Bool = false) -> String {
         envLine(t) + "\n" + touchMenuEnvLine(t) + "\n" + screenshotEnvLine(t) + "\n"
+            + (olderHardware ? "DM_BC_CPU=1\n" : "")
     }
 }

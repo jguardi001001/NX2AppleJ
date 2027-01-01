@@ -8,6 +8,8 @@ struct SeenShadersProbeState {
     var queueLoadedKey = ""
     var queuedIOS: Bool?
     var queuedAutoFetchCheats: Bool?
+    var queuedOlderHardware: Bool?
+    var queuedModsChoice: String?
 }
 
 extension BuildStore {

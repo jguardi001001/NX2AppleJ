@@ -282,12 +282,18 @@ extension BuildStore {
         if !isMac {
             let envURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("nspb-env-\(UUID().uuidString).txt")
             do {
-                try GameMenuText.envFile(t).write(to: envURL, atomically: true, encoding: .utf8)
+                try GameMenuText.envFile(t, olderHardware: olderHardwareForBuild).write(to: envURL, atomically: true, encoding: .utf8)
+                if olderHardwareForBuild { say(t("msg.olderHardwareOn")) }
                 tempEnvURL = envURL
                 args += ["--env-file", envURL.path]
             } catch {
                 say(String(format: t("msg.bcEnvFailed"), error.localizedDescription))
             }
+        }
+        let modsArgs = modsArguments(capabilityDir: repo.path)
+        if !modsArgs.isEmpty {
+            args += modsArgs
+            say(String(format: t("msg.modsChoice"), modsChoiceForBuild))
         }
         if exportsOneGame {
             oneGameIPAPath = OneGameIPA.path(folder: resolvedOutDir, titleID: tid, upstream: .nxnative)

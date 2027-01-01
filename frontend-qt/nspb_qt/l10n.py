@@ -368,5 +368,9 @@ def adapt_windows_text(key: str, text: str, lang_code: str = '') -> str:
     return res
 
 
-def ios_env_file_text(lang: Lang) -> str:
-    return f'{ios_game_menu_env_line(lang)}\n{ios_touch_menu_env_line(lang)}\n{ios_screenshot_env_line(lang)}\n'
+def ios_env_file_text(lang: Lang, older_hardware: bool = False) -> str:
+    # older_hardware is the Build page's Older hardware switch: on bakes DM_BC_CPU=1 into the app, so a
+    # standalone IPA decodes BC textures on the CPU (iPhone 13 and earlier). Off bakes nothing, so the
+    # per-game Older hardware launch option (Automatic by default) decides.
+    text = f'{ios_game_menu_env_line(lang)}\n{ios_touch_menu_env_line(lang)}\n{ios_screenshot_env_line(lang)}\n'
+    return text + 'DM_BC_CPU=1\n' if older_hardware else text

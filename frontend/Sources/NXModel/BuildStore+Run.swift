@@ -21,6 +21,8 @@ extension BuildStore {
         activeQueueEntryUpstream = nil
         queuedIOSSeenShaders = nil
         queuedAutoFetchCheats = nil
+        queuedOlderHardware = nil
+        queuedModsChoice = nil
         clearInstallRecovery(includeFastRefresh: true)
         runBuild()
     }
@@ -328,7 +330,8 @@ extension BuildStore {
         if target != BuildTarget.mac, (!isVariant || RepoLayout.supportsEnvFile(capabilityDir)) {
             let envURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("nspb-env-\(UUID().uuidString).txt")
             do {
-                try GameMenuText.envFile(t).write(to: envURL, atomically: true, encoding: .utf8)
+                try GameMenuText.envFile(t, olderHardware: olderHardwareForBuild).write(to: envURL, atomically: true, encoding: .utf8)
+                if olderHardwareForBuild { say(t("msg.olderHardwareOn")) }
                 tempEnvURL = envURL
                 args += ["--env-file", envURL.path]
             } catch {
@@ -395,6 +398,11 @@ extension BuildStore {
         } else {
             // Only the game's framework: the one shared app is made and signed after the script (installShell)
             args += ShellInstall.buildArguments(workDir: workDir, team: exportsShell ? "" : devices.signingTeam)
+        }
+        let modsArgs = modsArguments(capabilityDir: capabilityDir)
+        if !modsArgs.isEmpty {
+            args += modsArgs
+            say(String(format: t("msg.modsChoice"), modsChoiceForBuild))
         }
         let fetchCheatsEnabled = (queuedAutoFetchCheats ?? autoFetchCheats) && RepoLayout.supportsFetchCheats(capabilityDir)
         if fetchCheatsEnabled {
