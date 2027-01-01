@@ -47,18 +47,19 @@ import XCTest
 
     // ---- State ----
 
-    func testThePathIsSavedAndTheSwitchIsOnByDefault() throws {
+    func testThePathIsSavedAndTheSwitchIsOffInThisFork() throws {
         let dir = try makeCheckout()
-        let store = makeStore(path: dir)
-        XCTAssertTrue(store.autoUpdate)
+        let store = makeStore(path: dir, autoUpdate: true)   // even a saved on preference is ignored
+        XCTAssertFalse(store.autoUpdate)
         XCTAssertTrue(store.isRepo)
         XCTAssertTrue(store.isGit)
         store.path = temporary.path
         XCTAssertEqual(defaults.string(forKey: RepoStore.pathKey), temporary.path)
         XCTAssertFalse(store.isRepo)
-        store.autoUpdate = false
+        store.autoUpdate = true
+        XCTAssertFalse(store.autoUpdate, "automatic updates are cut off in this fork")
         XCTAssertEqual(defaults.object(forKey: RepoStore.autoUpdateKey) as? Bool, false)
-        XCTAssertFalse(makeStore().autoUpdate, "the next start reads the switch back")
+        XCTAssertFalse(makeStore().autoUpdate)
     }
 
     func testAZipCopyIsARepositoryWithoutGit() throws {
@@ -118,26 +119,21 @@ import XCTest
         XCTAssertEqual(store.status, "")
     }
 
-    func testASilentCheckPullsWhenTheSwitchIsOn() async throws {
+    func testASilentCheckDoesNothingInThisFork() async throws {
         git.behindCount = 2
         git.autoPullResult = ProcessResult()
         let store = makeStore(path: try makeCheckout(), autoUpdate: true)
         await store.checkForUpdates(silent: true).value
-        XCTAssertEqual(store.autoPulled, 2)
-        XCTAssertEqual(store.behind, 0)
-        XCTAssertEqual(store.status, String(format: t("repo.autoPulled"), 2))
-        XCTAssertEqual(moved, 1, "the engine may be stale after a pull")
-        XCTAssertFalse(store.busy)
-    }
-
-    func testASilentCheckOnlyCountsWhenTheSwitchIsOff() async throws {
-        git.behindCount = 2
-        let store = makeStore(path: try makeCheckout(), autoUpdate: false)
-        await store.checkForUpdates(silent: true).value
-        XCTAssertEqual(store.behind, 2)
-        XCTAssertEqual(store.status, "")
+        XCTAssertTrue(git.calls.isEmpty, "no network check at launch")
+        XCTAssertNil(store.behind)
         XCTAssertNil(store.autoPulled)
+        XCTAssertEqual(store.status, "")
         XCTAssertEqual(moved, 0)
+        XCTAssertFalse(store.busy)
+        // The manual check still counts, and does not pull.
+        await store.checkForUpdates().value
+        XCTAssertEqual(store.behind, 2)
+        XCTAssertNil(store.autoPulled)
     }
 
     func testAMacWithoutGitIsToldSoAndNothingRuns() throws {
@@ -210,17 +206,15 @@ import XCTest
 
     // ---- A ZIP copy ----
 
-    func testAZipCopyIsAdoptedAtLaunch() async throws {
+    func testAZipCopyIsNotAdoptedAtLaunchInThisFork() async throws {
         let dir = try makeCheckout("zip", isGit: false)
         let store = makeStore(path: dir, autoUpdate: true)
         await store.adoptAtLaunch(remote: "file:///origin").value
-        let branch = GitRules.zipCopyBranch()
-        XCTAssertEqual(git.calls, ["adopt \(dir) file:///origin \(branch)"])
-        XCTAssertTrue(store.isGit)
-        XCTAssertTrue(store.autoAdopted)
-        XCTAssertEqual(store.behind, 0)
-        XCTAssertEqual(store.status, String(format: t("repo.adoptedAuto"), branch))
-        XCTAssertEqual(moved, 1)
+        XCTAssertTrue(git.calls.isEmpty, "nothing is fetched or adopted at launch")
+        XCTAssertFalse(store.isGit)
+        XCTAssertFalse(store.autoAdopted)
+        XCTAssertEqual(store.status, "")
+        XCTAssertEqual(moved, 0)
     }
 
     func testWithTheSwitchOffTheZipCopyIsLeftAlone() async throws {
@@ -243,8 +237,8 @@ import XCTest
         git.adoptResult = (false, "fatal: no network")
         let dir = try makeCheckout("zip", isGit: false)
         let store = makeStore(path: dir, autoUpdate: true)
-        await store.adoptAtLaunch().value
-        XCTAssertEqual(store.status, t("repo.adoptFailAuto"))
+        await store.adoptAsGit().value   // by hand: launch adoption is cut off in this fork
+        XCTAssertEqual(store.status, t("repo.adoptFail"))
         XCTAssertFalse(store.autoAdopted)
         XCTAssertFalse(store.isGit)
         XCTAssertTrue(store.isRepo)

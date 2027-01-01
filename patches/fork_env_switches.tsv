@@ -1,3 +1,4 @@
+name	class	meaning
 DM_AMIIBO_MENU_TEXT	switch	JSON object of localized strings passed by the shared iOS shell to `GameMenu.swift` for the in-game Amiibo submenu and file picker alerts, falling back to English when unset
 DM_AUDIO_MIX	player	`1` mixes iOS game audio with other apps (`AVAudioSessionCategoryOptionMixWithOthers`), `0` or unset stops other apps while keeping `AVAudioSessionCategoryPlayback` active on the silent switch
 DM_BC_CPU	player	CPU decoding of BC textures for GPUs without BC formats (iPhone 13 and earlier, A16 iPhones): automatic by default, `1` forces it on (the old devices build, also honoured as the old profile key `DM_PROF_TEX_BC_CPU=1`), `0` turns it off and such a device is refused at start. Decoded textures take more memory and uploads cost CPU time
@@ -51,5 +52,4 @@ DM_TOUCH_SIZE_PORTRAIT	player	iOS portrait touch-control size: small, medium or 
 DM_TOUCH_STICK	player	iOS left touch-stick position: corner (default), higher or inward
 DM_TOUCH_STICK_PORTRAIT	player	iOS portrait left touch-stick position: corner, higher or inward. Unset inherits DM_TOUCH_STICK
 DM_UI_HOLD	test	When set, keeps the controller mapping test window open for 60 seconds after its UI screenshot for manual inspection
-name	class	meaning
 name	class	meaning

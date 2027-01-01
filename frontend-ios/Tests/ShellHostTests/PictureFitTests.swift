@@ -230,6 +230,21 @@ import ShellUI
         #expect(again.sections.first { $0.id == "Game" }?.rows.first { $0.id == "DM_PORT_MODS" }?.value == "slot2")
     }
 
+    @Test func olderHardwareRowIsSuppliedWhenTheEngineOmitsIt() throws {
+        let box = try Sandbox()
+        try box.giveAppData()
+        let model = ShellHostModel(config: box.config())
+        let detail = try #require(model.details.first { $0.id == Fixtures.orbit })
+        let rows = try #require(detail.sections.first { $0.id == "Game" }?.rows)
+        let older = try #require(rows.first { $0.id == "DM_BC_CPU" })
+        #expect(older.value == "auto")
+        guard case .choice(let options) = older.kind else { Issue.record("not a choice"); return }
+        #expect(options.map(\.id) == ["auto", "1", "0"])
+        model.change(Fixtures.orbit, setting: "DM_BC_CPU", value: "1")
+        let again = try #require(model.details.first { $0.id == Fixtures.orbit })
+        #expect(again.sections.first { $0.id == "Game" }?.rows.first { $0.id == "DM_BC_CPU" }?.value == "1")
+    }
+
     @Test func perGamePadLayoutPreventsShellPortraitPadLayoutFromLeaking() async throws {
         let box = try box()
         let url = box.games.appendingPathComponent(Fixtures.orbit).appendingPathComponent("launcher.json")

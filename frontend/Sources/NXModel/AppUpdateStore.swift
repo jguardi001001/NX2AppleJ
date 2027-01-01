@@ -55,12 +55,13 @@ import NXCore
     /// Whether this copy may replace itself. A launcher built from the repository never does (tests set it).
     @Published package var installability: AppUpdate.Installability
 
-    /// Download a new release by itself and install it when the app quits (Settings, on by default). Off, the Update button in
-    /// Settings downloads, swaps in and relaunches.
+    /// Automatic app updates are cut off in this fork: an upstream release could replace this fork's own
+    /// changes, so this is always off, whatever a saved preference says, and the Settings switch is
+    /// disabled. The manual Check for updates and Update buttons in Settings still work.
     @Published package var automatic: Bool {
         didSet {
-            defaults.set(automatic, forKey: Self.automaticKey)
-            if automatic, staged == nil, let u = update { stage(u, automatic: true) }
+            if automatic { automatic = false }
+            defaults.set(false, forKey: Self.automaticKey)
         }
     }
     nonisolated package static let automaticKey = "autoUpdateApp"
@@ -111,7 +112,8 @@ import NXCore
         self.uninstall = uninstall
         self.trashOldApp = trashOldApp
         installability = AppUpdate.installability(self.bundle, appVersion: version)
-        automatic = defaults.object(forKey: Self.automaticKey) as? Bool ?? true
+        automatic = false   // cut off in this fork, see automatic
+        defaults.set(false, forKey: Self.automaticKey)
     }
 
     private func t(_ key: String) -> String { localizer.t(key) }
@@ -127,6 +129,7 @@ import NXCore
     /// downloaded and staged in the background.
     @discardableResult
     package func checkForUpdate(silent: Bool = false) -> Task<Void, Never> {
+        if silent { return Task {} }   // no automatic update check at launch in this fork, manual check only
         guard !busy else { return Task {} }
         busy = true; phase = .checking; retryAvailable = false; retryChecksRelease = true
         if !silent { status = t("app.checking") }

@@ -97,9 +97,9 @@ package struct ToolsCard<Diagnostics: View, ShellCache: View, Builder: View, Ups
             }
             if repo.isRepo {   // a ZIP copy too: its adoption at launch follows this switch
                 CardDivider()
-                CardRow(loc.t("repo.auto"), detail: loc.t("repo.autoNote")) {
-                    Toggle(loc.t("repo.auto"), isOn: $repo.autoUpdate).labelsHidden().toggleStyle(LauncherSwitchStyle())
-                    .padTarget("set.repoAuto", scope: "main") { repo.autoUpdate.toggle() }
+                CardRow(loc.t("repo.auto"), detail: loc.t("repo.autoOffNote")) {
+                    Toggle(loc.t("repo.auto"), isOn: $repo.autoUpdate).labelsHidden().toggleStyle(LauncherSwitchStyle()).disabled(true)
+                    .padTarget("set.repoAuto", scope: "main", enabled: false) {}
                 }
             }
             }
@@ -270,9 +270,9 @@ package struct ToolsCard<Diagnostics: View, ShellCache: View, Builder: View, Ups
         }
         .onChange(of: engine.confirmingChannel) { channel in pad.scope = channel == nil ? "main" : "enginechannel" }
         CardDivider()
-        CardRow(loc.t("repo.auto"), detail: loc.t("engine.autoNote")) {
-            Toggle(loc.t("repo.auto"), isOn: $repo.autoUpdate).labelsHidden().toggleStyle(LauncherSwitchStyle())
-                    .padTarget("set.repoAuto", scope: "main") { repo.autoUpdate.toggle() }
+        CardRow(loc.t("repo.auto"), detail: loc.t("repo.autoOffNote")) {
+            Toggle(loc.t("repo.auto"), isOn: $repo.autoUpdate).labelsHidden().toggleStyle(LauncherSwitchStyle()).disabled(true)
+                    .padTarget("set.repoAuto", scope: "main", enabled: false) {}
         }
     }
 

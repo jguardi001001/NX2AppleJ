@@ -37,10 +37,14 @@ import NXCore
     @Published package var status = ""
     /// nil = not checked yet, 0 = up to date, n = n commits behind origin/main.
     @Published package var behind: Int?
-    /// Pull origin/main by itself when the app opens (Settings, on by default), so the build tools are the current ones:
-    /// a checkout days behind built with tools main had already fixed (spirv-cross without its x bit, #41).
+    /// Automatic updates are cut off in this fork: a pull from upstream could overwrite this fork's own
+    /// changes (Picture Stretch, the mod chooser, CPU BC decode), so this is always off, whatever a saved
+    /// preference says, and the Settings switch is disabled. Manual check and pull still work.
     @Published package var autoUpdate: Bool {
-        didSet { defaults.set(autoUpdate, forKey: Self.autoUpdateKey) }
+        didSet {
+            if autoUpdate { autoUpdate = false }
+            defaults.set(false, forKey: Self.autoUpdateKey)
+        }
     }
     /// The commits the automatic update brought when the app opened; the library's activity line names them. nil: none.
     @Published package var autoPulled: Int?
@@ -75,7 +79,8 @@ import NXCore
         self.log = log
         self.didMove = didMove
         self.path = path ?? RepoLayout.find(defaults: defaults, home: home)
-        autoUpdate = defaults.object(forKey: Self.autoUpdateKey) as? Bool ?? true
+        autoUpdate = false   // cut off in this fork, see autoUpdate
+        defaults.set(false, forKey: Self.autoUpdateKey)
     }
 
     private func t(_ key: String) -> String { localizer.t(key) }
@@ -130,6 +135,7 @@ import NXCore
     /// pulled by it.
     @discardableResult
     package func checkForUpdates(silent: Bool = false) -> Task<Void, Never> {
+        if silent { return Task {} }   // no automatic update check at launch in this fork, manual check only
         guard isRepo, isGit, !isReleaseApp() else { return Task {} }   // a release app updates its engine by version instead
         guard !buildRunning(), !busy, git.binary != nil else {
             if !silent, git.binary == nil { status = t("repo.gitMissing") }

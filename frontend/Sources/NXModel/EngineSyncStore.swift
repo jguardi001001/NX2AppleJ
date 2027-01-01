@@ -84,7 +84,7 @@ import NXCore
                  appVersion: String = AppUpdateStore.appVersion,
                  publicKey: String = EngineManifest.publicKey,
                  setRepoPath: @escaping (String) -> Void = { _ in }, buildRunning: @escaping () -> Bool = { false },
-                 autoUpdate: @escaping () -> Bool = { true }, log: @escaping (String) -> Void = { _ in }) {
+                 autoUpdate: @escaping () -> Bool = { false }, log: @escaping (String) -> Void = { _ in }) {   // automatic updates are cut off in this fork
         self.localizer = localizer
         self.runner = runner
         self.repo = repo
@@ -234,7 +234,10 @@ import NXCore
     /// updates on, and it says nothing when the engine is current or the network is down.
     @discardableResult
     package func checkForUpdate(automatic: Bool = false) -> Task<Void, Never> {
-        runEngineUpdate(channel: selection.channel, install: automatic ? autoUpdate() : true, quiet: automatic)
+        // No automatic engine update check in this fork: it could replace this fork's engine changes
+        // with upstream. The manual check in Settings (automatic: false) still works.
+        if automatic { return Task {} }
+        return runEngineUpdate(channel: selection.channel, install: true, quiet: false)
     }
 
     /// Install the engine the launch check found (automatic updates off).

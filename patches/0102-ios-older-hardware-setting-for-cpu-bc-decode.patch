@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joshua Guardino <jtc.guardino@gmail.com>
+Date: Fri, 1 Jan 2027 05:54:14 +0000
+Subject: [PATCH] ios: Older hardware setting for CPU BC decode
+
+DM_BC_CPU gains a launcher settings row (Older hardware: Automatic, On, Off) so the CPU BC decode for iPhone 13 and earlier is a visible per-game choice instead of an env-only override. The gate now also reads on/off words, so DM_BC_CPU=off really is off.
+
+Front-ends: Older hardware row in launch options (DM_BC_CPU auto, 1, 0)
+
+Upstream-Status: fork-only
+Reason: Visible Older hardware toggle for the fork-only CPU BC decode (patch 0101)
+Issue: none
+---
+ dm/games/settings.tsv                    | 1 +
+ dm/gfx/tex/bc_cpu.c                      | 7 +++++--
+ dm/gfx/tex/tests/t_bc_cpu.c              | 9 +++++++++
+ dm/tools/tests/test_launcher_settings.py | 2 +-
+ 4 files changed, 16 insertions(+), 3 deletions(-)
+
+diff --git a/dm/games/settings.tsv b/dm/games/settings.tsv
+index 5cc2c47..5df6504 100644
+--- a/dm/games/settings.tsv
++++ b/dm/games/settings.tsv
+@@ -36,6 +36,7 @@ DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	Custom viewport	Sizes and moves
+ DM_PICTURE_FIT	choice	fit=Fit,fill=Fill,stretch=Stretch	fit	platform:ios	Game	Picture	Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals.
+ DM_PORT_MODS	choice	all=All mods,off=Off,exefs=ExeFS (.pchtxt / .ips) only,slot1=Mod slot 1 only,slot2=Mod slot 2 only,slot3=Mod slot 3 only	all	always	Game	Mods	ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.	level=basic
+ DM_PORT_MODS_DIR	choice	default=Beside or inside NSP folder (mods/),nsp_sibling=Alongside NSP folder (../mods),nsp_inner=Inside NSP folder (mods/),documents=Documents / App Support,icloud=iCloud Drive › nxnative Mods,cheats=Cheats folder (cheats/)	default	always	Game	Mods folder	Where the build looks for mods (beside or inside the NSP folder by default).	level=basic
++DM_BC_CPU	choice	auto=Automatic,1=On,0=Off	auto	always	Game	Older hardware	CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch.	level=basic
+ DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	Picture size	Relative to Fit, in landscape.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	Horizontal position	Negative moves left; positive moves right.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	Vertical position	Negative moves up; positive moves down.	needs=DM_VIEWPORT_CUSTOM=1
+diff --git a/dm/gfx/tex/bc_cpu.c b/dm/gfx/tex/bc_cpu.c
+index abd3cd8..d73577c 100644
+--- a/dm/gfx/tex/bc_cpu.c
++++ b/dm/gfx/tex/bc_cpu.c
+@@ -11,11 +11,14 @@
+ #define BCDEC_STATIC
+ #include "../../third_party/bcdec/bcdec.h"
+ 
++// The Older hardware setting: auto (or unset) decodes only when the GPU has
++// no BC formats, 1/on forces it, 0/off turns it off.
+ int dm_bc_cpu_enabled(int device_supports_bc) {
+     const char *v = getenv("DM_BC_CPU");
+     if (!v || !*v) v = getenv("DM_PROF_TEX_BC_CPU");
+-    if (v && *v && strcmp(v, "auto")) return strcmp(v, "0") != 0;
+-    return !device_supports_bc;
++    if (!v || !*v || !strcmp(v, "auto")) return !device_supports_bc;
++    if (!strcmp(v, "0") || !strcmp(v, "off") || !strcmp(v, "no") || !strcmp(v, "false")) return 0;
++    return 1;
+ }
+ 
+ enum { RGBA8Unorm = 70, RGBA8Unorm_sRGB = 71, R8Unorm = 10, R8Snorm = 12,
+diff --git a/dm/gfx/tex/tests/t_bc_cpu.c b/dm/gfx/tex/tests/t_bc_cpu.c
+index ec8c908..aec4b03 100644
+--- a/dm/gfx/tex/tests/t_bc_cpu.c
++++ b/dm/gfx/tex/tests/t_bc_cpu.c
+@@ -20,6 +20,15 @@ int main(void) {
+     unsetenv("DM_BC_CPU"); setenv("DM_PROF_TEX_BC_CPU", "1", 1);
+     CHECK(dm_bc_cpu_enabled(1) == 1, "old profile key DM_PROF_TEX_BC_CPU=1 forces CPU decode");
+     unsetenv("DM_PROF_TEX_BC_CPU");
++    // The Older hardware setting values: auto follows the device, on/off force it
++    setenv("DM_BC_CPU", "auto", 1);
++    CHECK(dm_bc_cpu_enabled(0) == 1, "DM_BC_CPU=auto decodes on a no-BC GPU");
++    CHECK(dm_bc_cpu_enabled(1) == 0, "DM_BC_CPU=auto keeps the native path on a BC GPU");
++    setenv("DM_BC_CPU", "on", 1);
++    CHECK(dm_bc_cpu_enabled(1) == 1, "DM_BC_CPU=on forces CPU decode");
++    setenv("DM_BC_CPU", "off", 1);
++    CHECK(dm_bc_cpu_enabled(0) == 0, "DM_BC_CPU=off forces it off");
++    unsetenv("DM_BC_CPU");
+ 
+     uint32_t pf; int bpp;
+     CHECK(dm_bc_cpu_format(0x42, &pf, &bpp) && pf == 70 && bpp == 4, "BC1 to RGBA8");
+diff --git a/dm/tools/tests/test_launcher_settings.py b/dm/tools/tests/test_launcher_settings.py
+index 2e3a993..3793ee0 100644
+--- a/dm/tools/tests/test_launcher_settings.py
++++ b/dm/tools/tests/test_launcher_settings.py
+@@ -306,7 +306,7 @@ class LauncherSettingsTests(unittest.TestCase):
+             listed = settings.build(BOTW, tmp, Path(tmp) / 'control.nacp')
+         rows = {s['env']: s for s in listed['settings']}
+         self.assertEqual(listed['schema'], 1)
+-        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_PORT_MODS', 'DM_PORT_MODS_DIR', 'DM_RUMBLE', 'DM_NETWORK'])
++        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_PORT_MODS', 'DM_PORT_MODS_DIR', 'DM_BC_CPU', 'DM_RUMBLE', 'DM_NETWORK'])
+         self.assertEqual((rows['DM_NETWORK']['on'], rows['DM_NETWORK']['off'], rows['DM_NETWORK']['default']), ('lan', 'off', 'off'))
+         self.assertEqual(rows['DM_RUMBLE_GAIN']['needs'], 'DM_RUMBLE=1')
+         self.assertFalse({'level', 'needs'} & set(rows['DM_METAL_HUD']), 'a row without meta has no optional fields')

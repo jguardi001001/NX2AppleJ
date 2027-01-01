@@ -144,10 +144,10 @@ package struct AppCard: View {
             }
             CardDivider()
             // A launcher built from the repository never replaces itself (AppUpdate.installability): the switch says so and stays off
-            CardRow(loc.t("app.auto"), detail: loc.t(updates.installability == .ok ? "app.autoNote" : updates.installability == .developer ? "app.autoDev" : "app.autoReadOnly")) {
+            CardRow(loc.t("app.auto"), detail: loc.t("repo.autoOffNote")) {
                 Toggle(loc.t("app.auto"), isOn: Binding(get: { updates.automatic && updates.installability == .ok }, set: { updates.automatic = $0 }))
-                    .labelsHidden().toggleStyle(LauncherSwitchStyle()).disabled(updates.installability != .ok)
-                    .padTarget("set.appAuto", scope: "main", enabled: updates.installability == .ok) { if updates.installability == .ok { updates.automatic.toggle() } }
+                    .labelsHidden().toggleStyle(LauncherSwitchStyle()).disabled(true)
+                    .padTarget("set.appAuto", scope: "main", enabled: false) {}
             }
         }
     }

@@ -34,6 +34,7 @@ Brazilian Portuguese
 Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.
 British English
 Buttons by letter
+CPU decoding of BC textures for iPhone 13 and earlier and other GPUs without BC support. Automatic turns it on only when the GPU needs it, On forces it, and Off refuses such a device at start. Uploads are slower and decoded textures use more memory. Applies from the next launch.
 Canadian French
 Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.
 Cheats folder (cheats/)
@@ -110,6 +111,8 @@ Negative moves left; positive moves right.
 Negative moves up; positive moves down.
 No limit
 Off
+Older hardware
+On
 Pause when the game window loses focus
 Per keyboard
 Performance
