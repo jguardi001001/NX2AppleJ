@@ -45,6 +45,13 @@ CHAIN_FALLBACK = ('dm/gfx/nvn/dmsh_chain.h', 'dm/gfx/tools/dmsh_*', 'dm/gfx/tool
                   'dm/gfx/tools/dmsh_chain.lock', 'dm/gfx/nvn/dmsh_abi.h')
 
 
+def write_text_lf(path, text):
+    """Write text as UTF-8 with LF newlines exactly, on Python 3.9 too (the newline argument of Path.write_text is 3.10+;
+    macOS system python3 is 3.9, and tools/try-local runs these tools with it)."""
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+
 class Fail(Exception):
     pass
 
@@ -232,7 +239,7 @@ def merge_env_switches(root, eng):
             if not line.strip() or line.startswith('name\t'):
                 continue
             rows[line.split('\t', 1)[0]] = line
-    eng_tsv.write_text(head + ''.join(rows[k] + '\n' for k in sorted(rows)), encoding='utf-8')
+    write_text_lf(eng_tsv, head + ''.join(rows[k] + '\n' for k in sorted(rows)))
 
 
 def merge_settings_doc(root, eng):
@@ -249,10 +256,10 @@ def merge_settings_doc(root, eng):
     base = block_re.sub('\n', base).rstrip('\n')
     extra = fork_md.read_text(encoding='utf-8').replace('\r\n', '\n').strip('\n')
     if not extra:
-        eng_md.write_text(base + '\n', encoding='utf-8')
+        write_text_lf(eng_md, base + '\n')
         return
     merged = f'{base}\n\n{FORK_SETTINGS_BEGIN}\n{extra}\n{FORK_SETTINGS_END}\n'
-    eng_md.write_text(merged, encoding='utf-8', newline='\n')
+    write_text_lf(eng_md, merged)
 
 
 # ---- subcommands ----
@@ -277,7 +284,7 @@ def write_series(root, wt, applied, landed, patches):
     keep = {p.file for p, _ in applied}
     lines = [l for l in (pd / 'series').read_text().splitlines()]
     out = [l for l in lines if l.split('#', 1)[0].strip() == '' or l.split('#', 1)[0].strip() in keep]
-    (pd / 'series').write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
+    write_text_lf(pd / 'series', '\n'.join(out) + '\n')
 
 
 def slug(s):
