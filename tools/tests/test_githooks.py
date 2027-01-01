@@ -588,12 +588,18 @@ class ClaudeGuard(unittest.TestCase):
         self.assertIn('iOS shell (slow) skipped, swift is not installed', out)
 
     def test_patches_and_engine_write_text_uses_explicit_lf_newline(self):
+        # LF exactly, but Python 3.9 compatible: Path.write_text(newline=) is 3.10+ and macOS system
+        # python3 is 3.9 (tools/try-local runs engine.py with it), so writes go through
+        # patches.write_text_lf, which opens with newline='\\n' (valid in 3.9).
         for rel in ('tools/patches.py', 'tools/engine.py'):
             src = (TOOLS.parent / rel).read_text(encoding='utf-8')
             self.assertNotIn("write_text(series)", src)
             self.assertNotIn("write_text(sha + '\\n')", src)
             self.assertNotIn("write_text('\\n'.join(out) + '\\n')", src)
-            self.assertIn("newline='\\n'", src)
+            self.assertNotRegex(src, r"\.write_text\([^)]*newline=")
+            self.assertIn("write_text_lf", src)
+        patches_src = (TOOLS.parent / 'tools/patches.py').read_text(encoding='utf-8')
+        self.assertIn("open(path, 'w', encoding='utf-8', newline='\\n')", patches_src)
 
 
 if __name__ == '__main__':
