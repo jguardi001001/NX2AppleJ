@@ -136,6 +136,14 @@ package enum RepoLayout {
         return text.contains("'--fetch-cheats'") || text.contains("\"--fetch-cheats\"")
     }
 
+    /// Whether the checkout's build script takes the mod chooser's `--mods` (this fork, patch 0100).
+    package static func supportsMods(_ dir: String) -> Bool {
+        let script = EngineLayout.root(dir) + "/" + buildScript
+        if !FileManager.default.fileExists(atPath: script), EngineLayout.hasEngineTool(dir) { return true }
+        guard let text = try? String(contentsOfFile: script, encoding: .utf8) else { return false }
+        return text.contains("'--mods'") || text.contains("\"--mods\"")
+    }
+
     /// Standard Mac cheats directory (`~/Library/Application Support/nxnative/<TID>/cheats`) even before any cheat files exist.
     package static func defaultCheatsDir(titleID: String, home: String = NSHomeDirectory()) -> String? {
         let tid = titleID.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()

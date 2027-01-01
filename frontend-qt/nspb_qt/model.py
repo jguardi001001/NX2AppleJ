@@ -57,6 +57,7 @@ from . import build_queue as bq
 from . import engine
 from . import input_staging
 from . import inputs
+from . import build_mods
 from . import library as lib
 from . import nsz_setup
 from . import platform_util as pu
@@ -365,6 +366,15 @@ class Model(QObject):
         else:
             self.auto_fetch_cheats = bool(raw_fetch_cheats)
         self._queued_auto_fetch_cheats: bool | None = None
+        # Build page Older hardware switch: bake DM_BC_CPU=1 into an iPhone build (standalone IPA for
+        # iPhone 13 and earlier). Off by default, the engine's Automatic gate covers those GPUs.
+        raw_older_hardware = self.settings.value('olderHardwareBuild', False)
+        if isinstance(raw_older_hardware, str):
+            self.older_hardware = raw_older_hardware.strip().lower() in ('1', 'true', 'yes', 'on')
+        else:
+            self.older_hardware = bool(raw_older_hardware)
+        # Build page Mods picker: the DM_PORT_MODS choice passed as --mods, baked at build time.
+        self.mods_choice = str(self.settings.value('buildModsChoice', 'all') or 'all')
         self._queued_cheat_dir = ''
         self._queued_cheat_file = ''
         raw_sep_romfs = self.settings.value('oneGameSeparateRomfs', False)
@@ -938,6 +948,42 @@ class Model(QObject):
         return (Path(self.engine_path, 'dm', 'ios', 'Shell').is_dir()
                 or Path(self.engine_path, 'dm', 'ios', 'framework').is_dir()
                 or Path(self.engine_path, 'dm', 'ios', 'shell').is_dir())
+
+    def set_older_hardware(self, enabled: bool) -> None:
+        val = bool(enabled)
+        self.older_hardware = val
+        try:
+            self.settings.setValue('olderHardwareBuild', val)
+        except Exception:
+            pass
+
+    def set_mods_choice(self, choice: str) -> None:
+        self.mods_choice = str(choice or 'all')
+        try:
+            self.settings.setValue('buildModsChoice', self.mods_choice)
+        except Exception:
+            pass
+
+    def mods_input_dir(self) -> str:
+        if self.game_folder is not None:
+            return str(self.game_folder.folder)
+        return str(Path(self.base_path).parent) if self.base_path else (self.game_dir or '')
+
+    def discovered_mod_names(self) -> list[str]:
+        return build_mods.discovered_names(self.mods_input_dir())
+
+    def supports_mods(self) -> bool:
+        f = Path(self.engine_path, 'scripts', 'build_ipa_from_nsp.py')
+        if not f.is_file() and engine.has_engine_tool(self.repo_path):
+            return True
+        try:
+            text = f.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            return False
+        return "'--mods'" in text or '"--mods"' in text
+
+    def mods_args(self) -> list[str]:
+        return ['--mods', self.mods_choice] if self.supports_mods() else []
 
     def set_auto_fetch_cheats(self, enabled: bool) -> None:
         val = bool(enabled)
@@ -4002,16 +4048,22 @@ class Model(QObject):
                 if '--fetch-cheats' in cheat_args:
                     self.log(self.t('msg.fetchCheatsOn') + '\n')
                 args += cheat_args
+                mods_args = self.mods_args()
+                if mods_args:
+                    args += mods_args
+                    self.log(self.t('msg.modsChoice', self.mods_choice) + '\n')
 
                 if not mac_app:
                     try:
                         Path(work_dir).mkdir(parents=True, exist_ok=True)
                         env_file = Path(work_dir, '_env.txt')
                         env_file.write_text(
-                            ios_env_file_text(self.lang),
+                            ios_env_file_text(self.lang, older_hardware=self.older_hardware),
                             encoding='utf-8',
                         )
                         args += ['--env-file', str(env_file)]
+                        if self.older_hardware:
+                            self.log(self.t('msg.olderHardwareOn') + '\n')
                     except OSError as e:
                         self.log(self.t('msg.bcEnvFailed', str(e)) + '\n')
 
@@ -4725,10 +4777,12 @@ class Model(QObject):
                 Path(self.effective_work_dir).mkdir(parents=True, exist_ok=True)
                 env_file = Path(self.effective_work_dir, '_env.txt')
                 env_file.write_text(
-                    ios_env_file_text(self.lang),
+                    ios_env_file_text(self.lang, older_hardware=self.older_hardware),
                     encoding='utf-8',
                 )
                 args += ['--env-file', str(env_file)]
+                if self.older_hardware:
+                    self.log(self.t('msg.olderHardwareOn') + '\n')
             except OSError as e:
                 self.log(self.t('msg.bcEnvFailed', str(e)) + '\n')
 
@@ -4753,6 +4807,10 @@ class Model(QObject):
         if '--fetch-cheats' in cheat_args:
             self.log(self.t('msg.fetchCheatsOn') + '\n')
         args += cheat_args
+        mods_args = self.mods_args()
+        if mods_args:
+            args += mods_args
+            self.log(self.t('msg.modsChoice', self.mods_choice) + '\n')
         flag = self.override.take()   # for this build only: the next one asks again
         args = bf.arguments(args, flag)
 

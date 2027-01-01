@@ -998,6 +998,7 @@ import XCTest
         try fm.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 
         for separate in [false, true] {
+            store.olderHardwareBuild = separate   // second pass: Older hardware on, DM_BC_CPU=1 baked in
             store.running = false
             store.startFastRefresh(
                 titleID: tid,
@@ -1012,6 +1013,7 @@ import XCTest
             let envContent = try String(contentsOfFile: envPath, encoding: .utf8)
             XCTAssertTrue(envContent.hasPrefix("DM_GAME_MENU_TEXT="), envContent)
             XCTAssertFalse(envContent.contains("DM_PROF_TEX_BC_CPU="), envContent)
+            XCTAssertEqual(envContent.contains("DM_BC_CPU=1"), separate, envContent)
             XCTAssertTrue(envContent.contains("DM_TOUCH_MENU_TEXT="), envContent)
             XCTAssertTrue(envContent.contains("DM_SCREENSHOT_TEXT="), envContent)
             try? fm.removeItem(atPath: envPath)

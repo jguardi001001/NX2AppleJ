@@ -71,6 +71,10 @@ package struct QueueEntry: Codable, Identifiable, Equatable, Sendable {
     package var imgStatus: QueueEntryImgStatus? = nil
     /// Snapshotted separate-RomFS preference for standalone Kid with Sword iOS builds; nil follows the Build form switch.
     package var separateRomfs: Bool? = nil
+    /// Snapshotted Older hardware build switch (bake `DM_BC_CPU=1` into the IPA); nil follows the Build form switch.
+    package var olderHardware: Bool? = nil
+    /// Snapshotted Mods picker choice (`--mods`); nil follows the Build form picker.
+    package var modsChoice: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -101,6 +105,8 @@ package struct QueueEntry: Codable, Identifiable, Equatable, Sendable {
         case archivePath
         case imgStatus
         case separateRomfs
+        case olderHardware
+        case modsChoice
     }
 
     package init(
@@ -130,7 +136,9 @@ package struct QueueEntry: Codable, Identifiable, Equatable, Sendable {
         autoFetchCheats: Bool? = nil,
         archivePath: String? = nil,
         imgStatus: QueueEntryImgStatus? = nil,
-        separateRomfs: Bool? = nil
+        separateRomfs: Bool? = nil,
+        olderHardware: Bool? = nil,
+        modsChoice: String? = nil
     ) {
         self.id = id
         self.gameID = gameID
@@ -159,6 +167,8 @@ package struct QueueEntry: Codable, Identifiable, Equatable, Sendable {
         self.archivePath = archivePath
         self.imgStatus = imgStatus
         self.separateRomfs = separateRomfs
+        self.olderHardware = olderHardware
+        self.modsChoice = modsChoice
     }
 
     package init(from decoder: Decoder) throws {
@@ -191,6 +201,8 @@ package struct QueueEntry: Codable, Identifiable, Equatable, Sendable {
         self.archivePath = try c.decodeIfPresent(String.self, forKey: .archivePath)
         self.imgStatus = try c.decodeIfPresent(QueueEntryImgStatus.self, forKey: .imgStatus)
         self.separateRomfs = try c.decodeIfPresent(Bool.self, forKey: .separateRomfs)
+        self.olderHardware = try c.decodeIfPresent(Bool.self, forKey: .olderHardware)
+        self.modsChoice = try c.decodeIfPresent(String.self, forKey: .modsChoice)
     }
 
     package var finished: Bool { status == .done || status == .failed || status == .skipped || status == .stopped }

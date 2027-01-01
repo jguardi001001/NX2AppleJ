@@ -41,6 +41,14 @@ final class GameMenuTextTests: XCTestCase {
         XCTAssertFalse(line.contains("\n"))
     }
 
+    func testOlderHardwareBakesBCCPUOnlyWhenOn() {
+        let off = GameMenuText.envFile { $0 }
+        XCTAssertFalse(off.contains("DM_BC_CPU"), "off bakes nothing, the launch option decides")
+        let on = GameMenuText.envFile({ $0 }, olderHardware: true)
+        XCTAssertTrue(on.hasSuffix("DM_BC_CPU=1\n"), on)
+        XCTAssertEqual(on.split(separator: "\n").count, 4)
+    }
+
     func testAFileKeepsOneVariablePerLine() {
         let file = GameMenuText.envFile { $0 == "ingame.controllerLayout" ? "Menu\nLine" : "x\\y" }
         XCTAssertEqual(file.split(separator: "\n").count, 3)

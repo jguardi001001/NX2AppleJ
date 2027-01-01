@@ -159,6 +159,9 @@ class IosScreenshotToastContract(unittest.TestCase):
 
         zh_text = qt_l10n.ios_env_file_text(Lang('zh'))
         self.assertNotIn('DM_PROF_TEX_BC_CPU=', zh_text)
+        self.assertNotIn('DM_BC_CPU=', zh_text)
+        older_text = qt_l10n.ios_env_file_text(Lang('zh'), older_hardware=True)
+        self.assertTrue(older_text.endswith('DM_BC_CPU=1\n'), older_text)
         self.assertIn('截图已保存到相册', zh_text)
 
         swift_src = (ROOT / 'frontend' / 'Sources' / 'NXCore' / 'GameMenuText.swift').read_text(encoding='utf-8')
