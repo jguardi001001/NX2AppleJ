@@ -150,9 +150,9 @@ import ShellUI
         #expect(ShellStrings.setting("Fit", bundle: zhBundle) == "适应")
     }
 
-    @Test func missingPictureRowFromNewEngineIsSuppliedByShellWithFitAndStretch() async throws {
+    @Test func missingPictureRowFromNewEngineIsSuppliedByShellWithFitFillAndStretch() async throws {
         // Newer upstream engines (since 82890e3a6) omit DM_PICTURE_FIT from launcher.json.
-        // The shell must still offer Picture (Fit / Stretch) in the Game section and pass DM_PICTURE_FIT=stretch.
+        // The shell must still offer Picture (Fit / Fill / Stretch) in the Game section and pass DM_PICTURE_FIT=stretch.
         let box = try Sandbox()
         try box.giveAppData()
         let url = box.games.appendingPathComponent(Fixtures.orbit).appendingPathComponent("launcher.json")
@@ -166,7 +166,7 @@ import ShellUI
         #expect(row.value == "fit")
         #expect(row.note == LauncherProfile.stretchNote)
         guard case .choice(let options) = row.kind else { Issue.record("not a choice"); return }
-        #expect(options.map(\.id) == ["fit", "stretch"] && options.map(\.label) == ["Fit", "Stretch"])
+        #expect(options.map(\.id) == ["fit", "fill", "stretch"] && options.map(\.label) == ["Fit", "Fill", "Stretch"])
 
         model.change(Fixtures.orbit, setting: "DM_PICTURE_FIT", value: "stretch")
         #expect(try pictureRow(model).value == "stretch")
@@ -211,6 +211,23 @@ import ShellUI
         await model.playNow(Fixtures.orbit)
         #expect(launcher.launched.last?.environment["DM_VIEWPORT_CUSTOM"] == "1")
         #expect(launcher.launched.last?.environment["DM_PICTURE_FIT"] == "fit")
+    }
+
+    @Test func modsRowsAreSuppliedWhenTheEngineOmitsThem() throws {
+        let box = try Sandbox()
+        try box.giveAppData()
+        let model = ShellHostModel(config: box.config())
+        let detail = try #require(model.details.first { $0.id == Fixtures.orbit })
+        let rows = try #require(detail.sections.first { $0.id == "Game" }?.rows)
+        let mods = try #require(rows.first { $0.id == "DM_PORT_MODS" })
+        #expect(mods.value == "all")
+        guard case .choice(let options) = mods.kind else { Issue.record("not a choice"); return }
+        #expect(options.map(\.id) == ["all", "off", "exefs", "slot1", "slot2", "slot3"])
+        let folder = try #require(rows.first { $0.id == "DM_PORT_MODS_DIR" })
+        #expect(folder.value == "default")
+        model.change(Fixtures.orbit, setting: "DM_PORT_MODS", value: "slot2")
+        let again = try #require(model.details.first { $0.id == Fixtures.orbit })
+        #expect(again.sections.first { $0.id == "Game" }?.rows.first { $0.id == "DM_PORT_MODS" }?.value == "slot2")
     }
 
     @Test func perGamePadLayoutPreventsShellPortraitPadLayoutFromLeaking() async throws {

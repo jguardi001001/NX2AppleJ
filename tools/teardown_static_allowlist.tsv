@@ -611,6 +611,7 @@ dm/gfx/nvn/nvn_mtl.m	g_present_n	process_lifetime	diagnostic counter, monotonic 
 dm/gfx/nvn/nvn_mtl.m	g_present_qos	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_present_ser	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_present_stall_ns	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
+dm/gfx/nvn/nvn_mtl.m	g_present_stretch	process_lifetime	Picture Stretch present mode, set by the front end for the running game
 dm/gfx/nvn/nvn_mtl.m	g_prim_mid	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_progpf_loaded	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_progpf_lock	lock	process-wide synchronization primitive kept initialized across game switches

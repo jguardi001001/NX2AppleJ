@@ -979,7 +979,7 @@ public struct ShellHostConfig: Sendable {
         if let framework = entry.frameworkURL {
             inherited.merge(GameEnvFileSync.readOverrides(at: framework.appendingPathComponent("dm/env.txt"))) { shared, _ in shared }
         }
-        let base = rawBase.withShellPictureRow().withMotion(inherited)
+        let base = rawBase.withShellPictureRow().withShellModsRows().withMotion(inherited)
         // A DM_LANG row of the game's own list stays, except the all-languages row of a game with no language list (the engine's
         // fallback): the RomFS names the languages it really has (#668)
         if let row = base.settings.first(where: { $0.env == "DM_LANG" }), !RomfsLanguages.isFallbackRow(row) { return base }
@@ -1464,7 +1464,7 @@ public struct ShellHostConfig: Sendable {
                 GameEnvFileSync.syncKey(setting, value: store.savedValue(for: setting), in: gameEnvURL(for: id))
                 // Stretch and Custom viewport are mutually exclusive in landscape: enabling one clears the other so
                 // a forgotten Custom viewport toggle never silently disables Stretch.
-                if setting == "DM_PICTURE_FIT", value == "stretch",
+                if setting == "DM_PICTURE_FIT", value != "fit",
                    let custom = profile.settings.first(where: { $0.env == "DM_VIEWPORT_CUSTOM" }),
                    store.value(of: custom) == custom.onValue,
                    store.set("DM_VIEWPORT_CUSTOM", to: custom.offValue) {
@@ -1473,7 +1473,7 @@ public struct ShellHostConfig: Sendable {
                           let custom = profile.settings.first(where: { $0.env == "DM_VIEWPORT_CUSTOM" }),
                           value == custom.onValue,
                           let picture = profile.settings.first(where: { $0.env == "DM_PICTURE_FIT" }),
-                          store.value(of: picture) == "stretch",
+                          store.value(of: picture) != "fit",
                           store.set("DM_PICTURE_FIT", to: "fit") {
                     GameEnvFileSync.syncKey("DM_PICTURE_FIT", value: store.savedValue(for: "DM_PICTURE_FIT"), in: gameEnvURL(for: id))
                 }

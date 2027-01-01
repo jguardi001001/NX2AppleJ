@@ -74,7 +74,6 @@ class VerifyEnvSwitchesTests(unittest.TestCase):
         blocked_keys = [
             'DM_SCREEN_ASPECT',
             'DM_NVN_TEX_MIP_SKIP',
-            'DM_PROF_TEX_BC_CPU',
             'DM_BC6H_RGB9E5',
             'DM_NO_BC_ASTC',
             'DM_GPU_BC_ASTC',

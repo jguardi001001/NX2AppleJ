@@ -1,0 +1,1044 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joshua Guardino <jtc.guardino@gmail.com>
+Date: Fri, 1 Jan 2027 05:17:43 +0000
+Subject: [PATCH] ios: Picture Fit Fill Stretch and ExeFS mod chooser
+
+DM_PICTURE_FIT gains fill and stretch in the engine so standalone apps honour it, with Fill and Stretch mutually exclusive with Custom viewport. DM_PORT_MODS and DM_PORT_MODS_DIR choose ExeFS code-patch mods (.pchtxt, .ips, .ips32) from a mods folder at build time, baked through the existing exefs_patch path with a selected-files allowlist.
+
+Upstream-Status: fork-only
+Reason: Picture Fit Fill Stretch in standalone and shell builds, and an ExeFS mod chooser like the November nxnative patch, for this fork
+Issue: none
+
+---
+ dm/games/settings.tsv                      |   3 +
+ dm/gfx/nvn/nvn_mtl.h                       |   1 +
+ dm/gfx/nvn/nvn_mtl.m                       |   5 +
+ dm/ios/Sources/DmLayout.h                  |  35 ++
+ dm/ios/Sources/GameMenu.swift              |   2 +-
+ dm/ios/Sources/front_ios.m                 |  34 +-
+ dm/ios/tests/duo/Sources/DuoRuntimeStubs.m |   1 +
+ dm/ios/tests/duo/Tests/DuoHarnessTests.m   |  14 +
+ dm/tools/exefs_patch.py                    |  13 +-
+ dm/tools/port_mods.py                      | 406 +++++++++++++++++++++
+ dm/tools/tests/test_launcher_settings.py   |   4 +-
+ dm/tools/tests/test_port_mods.py           | 116 ++++++
+ scripts/build_ipa_from_nsp.py              |  43 ++-
+ scripts/build_ipa_with_mods.py             |  77 ++++
+ 14 files changed, 738 insertions(+), 16 deletions(-)
+ create mode 100644 dm/tools/port_mods.py
+ create mode 100644 dm/tools/tests/test_port_mods.py
+ create mode 100644 scripts/build_ipa_with_mods.py
+
+diff --git a/dm/games/settings.tsv b/dm/games/settings.tsv
+index 68b264e..5cc2c47 100644
+--- a/dm/games/settings.tsv
++++ b/dm/games/settings.tsv
+@@ -33,6 +33,9 @@ DM_FULLSCREEN	choice	0=Window,1=Fullscreen	0	platform:mac	Game	Display mode		lev
+ DM_PAUSE_ON_FOCUS_LOSS	toggle	-	0	platform:mac	Game	Pause when the game window loses focus	Suspends the game, graphics, and audio until its window is active again.
+ DM_WINDOW_TOP	toggle	-	0	platform:mac	Game	Keep the game window on top	Stays above other apps' windows. Fullscreen still works.
+ DM_VIEWPORT_CUSTOM	toggle	-	0	platform:ios	Game	Custom viewport	Sizes and moves the landscape picture while keeping its shape and the touch controls in place.
++DM_PICTURE_FIT	choice	fit=Fit,fill=Fill,stretch=Stretch	fit	platform:ios	Game	Picture	Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals.
++DM_PORT_MODS	choice	all=All mods,off=Off,exefs=ExeFS (.pchtxt / .ips) only,slot1=Mod slot 1 only,slot2=Mod slot 2 only,slot3=Mod slot 3 only	all	always	Game	Mods	ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.	level=basic
++DM_PORT_MODS_DIR	choice	default=Beside or inside NSP folder (mods/),nsp_sibling=Alongside NSP folder (../mods),nsp_inner=Inside NSP folder (mods/),documents=Documents / App Support,icloud=iCloud Drive › nxnative Mods,cheats=Cheats folder (cheats/)	default	always	Game	Mods folder	Where the build looks for mods (beside or inside the NSP folder by default).	level=basic
+ DM_VIEWPORT_SCALE	range	0.60:1.00:0.05	1.00	platform:ios	Game	Picture size	Relative to Fit, in landscape.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_X	range	-1.00:1.00:0.25	0	platform:ios	Game	Horizontal position	Negative moves left; positive moves right.	needs=DM_VIEWPORT_CUSTOM=1
+ DM_VIEWPORT_Y	range	-1.00:1.00:0.25	0	platform:ios	Game	Vertical position	Negative moves up; positive moves down.	needs=DM_VIEWPORT_CUSTOM=1
+diff --git a/dm/gfx/nvn/nvn_mtl.h b/dm/gfx/nvn/nvn_mtl.h
+index b9bc9dc..3fd800f 100644
+--- a/dm/gfx/nvn/nvn_mtl.h
++++ b/dm/gfx/nvn/nvn_mtl.h
+@@ -135,6 +135,7 @@ uint64_t mtl_ext_tex(void *tex);
+ // texture leaves the residency set and the present path's references once every present committed so far has completed on the GPU. Each mtl_ext_tex takes one of these
+ void mtl_ext_tex_release(uint64_t serial);
+ uint64_t mtl_present_ext(uint64_t serial, double period, void *ev, uint64_t ev_val, const int crop[4], int origin_ll);   // crop: x, y, w, h of the texture to show (NULL = all of it)
++void mtl_present_stretch(int on);   // iOS Picture "Stretch" (front_ios.m): the present fills the whole drawable instead of keeping the picture's shape. Any thread
+ void mtl_present_layer(uint32_t w, uint32_t h);   // a sized vi layer (hle_vi.c): the picture's shape instead of the display's 16:9
+ void mtl_set_fstep_fine(int on);                   // late frames at a 30 fps cap's hold 2 are shown on the 60 Hz link at frame latency 2 (hle_nvn.c fstep_tick)
+ void mtl_set_vrr_fps(int fps);                     // active Switch 2 VRR rate from vi::SetLayerExtendedSwapInterval (0 = none; hle_nvn.c)
+diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
+index e1a8edd..3692737 100644
+--- a/dm/gfx/nvn/nvn_mtl.m
++++ b/dm/gfx/nvn/nvn_mtl.m
+@@ -45195,7 +45195,12 @@ static id<MTLTexture> present_raw_src(id<MTLTexture> src) {
+ // The rectangle of the canvas (dw x dh) the picture (pw x ph) is drawn into: the picture's aspect ratio kept and centred, black bars in the rest (no stretching when the screen's ratio
+ // differs from the game's, e.g. iPhone about 19.5:9 against the game's 16:9); when the ratios differ by under 1 % (the remainder from a game width that is a multiple of 8 in the
+ // full-screen setup, e.g. 1952x900 against 2868x1320 differs by 0.17 %) the whole canvas, leaving no border of a few pixels
++// Stretch (mtl_present_stretch, the iOS front end's Picture "Stretch"): the whole canvas whatever its shape,
++// so the picture is scaled to each axis on its own, the one case where the aspect ratio is not kept
++static _Atomic int g_present_stretch;
++void mtl_present_stretch(int on) { atomic_store(&g_present_stretch, on ? 1 : 0); }
+ static MTLViewport present_viewport(double pw, double ph, double dw, double dh) {
++    if (atomic_load(&g_present_stretch)) return (MTLViewport){0, 0, dw, dh, 0, 1};
+     double s = fmin(dw / pw, dh / ph), w = round(pw * s), h = round(ph * s);   // the size first: pw * s can land a hair over the canvas (1600 * 1710 / 1600 = 1710.0000000000002) and floor of half the negative rest put the picture at x = -1, its first column off the left edge
+     MTLViewport vp = {floor((dw - w) / 2), floor((dh - h) / 2), w, h, 0, 1};
+     if (fabs((dw / dh) / (pw / ph) - 1) < 0.01) vp = (MTLViewport){0, 0, dw, dh, 0, 1};
+diff --git a/dm/ios/Sources/DmLayout.h b/dm/ios/Sources/DmLayout.h
+index 515d7e5..fb30ffa 100644
+--- a/dm/ios/Sources/DmLayout.h
++++ b/dm/ios/Sources/DmLayout.h
+@@ -35,6 +35,25 @@ static inline CGRect dm_aspect_fit(CGRect b, CGFloat aspect) {
+     return CGRectMake(floor(CGRectGetMidX(b) - w / 2), floor(CGRectGetMidY(b) - h / 2), w, h);
+ }
+ 
++// The smallest centered rectangle of the picture's shape covering b (Fill: the edges are cropped by the view)
++static inline CGRect dm_aspect_fill(CGRect b, CGFloat aspect) {
++    CGFloat w = b.size.width, h = b.size.height;
++    if (w <= 0 || h <= 0 || aspect <= 0) return CGRectZero;
++    if (w / h < aspect) w = h * aspect; else h = w / aspect;
++    return CGRectMake(CGRectGetMidX(b) - w / 2, CGRectGetMidY(b) - h / 2, w, h);
++}
++
++// DM_PICTURE_FIT: fit (default), fill or stretch. Stretch is the whole view, the picture scaled to each axis on
++// its own (nothing cropped, the shape not kept): the front end also tells the present to fill the drawable
++// (nvn_mtl.m mtl_present_stretch), which would otherwise keep the picture's shape with bars inside the view.
++// In the NX2Apple shared shell the shell draws Stretch itself (a transform on the clip view), so the engine
++// stays Fit there and only Fill is laid out here (front_ios.m)
++typedef NS_ENUM(NSInteger, DmPictureFit) { DmPictureFitFit = 0, DmPictureFitFill, DmPictureFitStretch };
++static inline DmPictureFit dm_picture_fit(const char *_Nullable value) {
++    if (!value) return DmPictureFitFit;
++    return !strcmp(value, "fill") ? DmPictureFitFill : !strcmp(value, "stretch") ? DmPictureFitStretch : DmPictureFitFit;
++}
++
+ static inline CGRect dm_horizontal_division(CGRect b, CGRect division) {
+     if (CGRectIsNull(division) || division.size.width <= division.size.height) return CGRectNull;
+     // Preserve zero-height inactive folds and clip regions during display handoff.
+@@ -97,6 +116,22 @@ static inline DmLayout dm_layout_custom_picture(DmLayout l, CGRect b, CGFloat sc
+     return l;
+ }
+ 
++// Fill and Stretch cover the full view only in the overlay layout (landscape). A portrait or tabletop split
++// keeps the picture fitted in its area above the controls, where cropping or distorting it would cost more
++// than the bars. gameClip is the picture's rectangle: Fill's is larger than the view and clips it, Stretch's
++// is the view itself
++static inline DmLayout dm_layout_picture(DmLayout l, CGRect b, DmPictureFit fit, CGFloat aspect) {
++    if (l.separated || CGRectIsEmpty(b) || fit == DmPictureFitFit) return l;
++    l.game = fit == DmPictureFitFill ? dm_aspect_fill(b, aspect) : b;
++    l.gameClip = l.game;
++    return l;
++}
++
++// Whether the picture is stretched in this layout (the present then fills the drawable)
++static inline BOOL dm_layout_stretched(DmLayout l, CGRect b, DmPictureFit fit) {
++    return fit == DmPictureFitStretch && !l.separated && !CGRectIsEmpty(b) && CGRectEqualToRect(l.game, b);
++}
++
+ // Whether a touch at p can begin a game touch-screen contact: separated and custom-viewport layouts restrict starts to the picture rectangle
+ // so touches in the surrounding control margin do not send clamped edge touches to the game.
+ static inline BOOL dm_game_touch_begins(DmLayout l, CGPoint p) {
+diff --git a/dm/ios/Sources/GameMenu.swift b/dm/ios/Sources/GameMenu.swift
+index 11d97a8..3d0b955 100644
+--- a/dm/ios/Sources/GameMenu.swift
++++ b/dm/ios/Sources/GameMenu.swift
+@@ -495,7 +495,7 @@ private func shellMenuPick(_ shell: ShellMenuPayload, _ item: ShellMenuItem, _ v
+     if !ignoreSaved, !shell.suiteName.isEmpty, let defaults = UserDefaults(suiteName: shell.suiteName) {
+         let key = "launcher." + item.env
+         if item.isDefault(v) { defaults.removeObject(forKey: key) } else { defaults.set(v, forKey: key) }
+-        if item.env == "DM_PICTURE_FIT", v == "stretch",
++        if item.env == "DM_PICTURE_FIT", v != "fit",
+            let custom = shell.items.first(where: { $0.env == "DM_VIEWPORT_CUSTOM" }) {
+             let off = custom.resolvedOffValue
+             if custom.isDefault(off) { defaults.removeObject(forKey: "launcher.DM_VIEWPORT_CUSTOM") }
+diff --git a/dm/ios/Sources/front_ios.m b/dm/ios/Sources/front_ios.m
+index d255365..b562f2c 100644
+--- a/dm/ios/Sources/front_ios.m
++++ b/dm/ios/Sources/front_ios.m
+@@ -46,6 +46,7 @@ static void quit_close(void);
+ #include "ios_audio_channels.h"
+ 
+ void front_ios_boot(void);
++void mtl_present_stretch(int on);   // nvn_mtl.m: the present fills the whole drawable (Picture "Stretch")
+ int front_ios_boot_ok(void);
+ void front_ios_audio_session(void);
+ const char *front_ios_boot_message(void);   // main.m: why a build that keeps the game files off the IPA found none usable (NULL = the generic hint)
+@@ -125,6 +126,7 @@ static void tv_attach(void);
+ @property (nonatomic) BOOL launched;
+ @property (nonatomic) BOOL starting;
+ @property (nonatomic, strong) id tv;   // the TV scene accessory's registration (iOS 27)
++@property (nonatomic) DmPictureFit pictureFit;   // DM_PICTURE_FIT: fill covers the screen cropped, stretch covers it scaled to each axis (DmLayout.h)
+ @property (nonatomic) BOOL customPicture;   // DM_VIEWPORT_CUSTOM: custom landscape viewport (DmLayout.h dm_layout_custom_picture)
+ @property (nonatomic) CGFloat pictureScale, pictureX, pictureY;
+ @property (nonatomic) BOOL partiallyOpen;   // an iPhone Duo's hinge half open (UIHingeInteraction, iOS 27.1)
+@@ -146,6 +148,13 @@ static CGFloat picture_number(const char *value, CGFloat fallback) {
+ }
+ static CGFloat g_picture_aspect = DM_PICTURE_16_9;   // the presented picture's width / height (front_picture_shape); main thread
+ static void launcher_done(void) { [g_root startGame]; }
++// In the NX2Apple shared shell the shell draws Stretch itself (a transform on the clip view,
++// ShellMain.m dm_shell_refresh_picture_stretch), so the engine stays Fit there; a standalone
++// app has no shell and lays Stretch out itself. Fill is the engine's in both.
++static BOOL in_shared_shell(void) { return dlsym(RTLD_DEFAULT, "dm_shell_return_to_library") != NULL; }
++static DmPictureFit effective_picture_fit(DmPictureFit fit) {
++    return fit == DmPictureFitStretch && in_shared_shell() ? DmPictureFitFit : fit;
++}
+ @implementation DmRootVC
+ - (void)loadView { self.view = [DmRootView new]; }
+ - (void)showHint:(NSString *)text {   // why the game cannot start, centered over the black screen
+@@ -254,8 +263,11 @@ static void launcher_done(void) { [g_root startGame]; }
+     const char *dev = front_ios_device_check();
+     if (dev) { dm_session_events_end_boot_failed(); [self showHint:[NSString stringWithFormat:@"This device is not supported.\n%s", dev]]; return; }   // the host does not start
+     dm_rotation_set(NULL);   // the launcher's pick (Play put it in the environment), a saved one with DM_LAUNCHER=0, or an env file's
++    self.pictureFit = dm_picture_fit(getenv("DM_PICTURE_FIT"));
++    if (self.pictureFit == DmPictureFitFill) LOG("front end: picture Fill (DM_PICTURE_FIT=fill), the picture covers the screen in landscape and its edges are cropped");
++    if (self.pictureFit == DmPictureFitStretch) LOG("front end: picture Stretch (DM_PICTURE_FIT=stretch), the picture is scaled to the whole screen in landscape, its shape not kept");
+     const char *custom = getenv("DM_VIEWPORT_CUSTOM");
+-    self.customPicture = custom && atoi(custom) != 0;
++    self.customPicture = custom && atoi(custom) != 0 && self.pictureFit == DmPictureFitFit;
+     self.pictureScale = picture_number(getenv("DM_VIEWPORT_SCALE"), 1);
+     self.pictureX = picture_number(getenv("DM_VIEWPORT_X"), 0);
+     self.pictureY = picture_number(getenv("DM_VIEWPORT_Y"), 0);
+@@ -304,6 +316,9 @@ static void launcher_done(void) { [g_root startGame]; }
+     UIEdgeInsets gameInsets = dm_game_safe_insets(b, self.view.safeAreaInsets, duoPortrait);
+     BOOL onTV = self.game.superview != self.gameClip && self.game.superview != self.view;   // the TV's view lays the picture out; the phone is all pad
+     DmLayout layout = onTV ? dm_layout_pad_only(b) : dm_layout(b, gameInsets, self.partiallyOpen, division, g_picture_aspect);
++    if (!onTV && !self.customPicture)
++        layout = dm_layout_picture(layout, b, effective_picture_fit(self.pictureFit), g_picture_aspect);
++    mtl_present_stretch(!onTV && dm_layout_stretched(layout, b, effective_picture_fit(self.pictureFit)));
+     if (!onTV && self.customPicture)
+         layout = dm_layout_custom_picture(layout, b, self.pictureScale, self.pictureX, self.pictureY);
+     if (!onTV) {
+@@ -319,7 +334,7 @@ static void launcher_done(void) { [g_root startGame]; }
+     if (@available(iOS 27.1, *)) hingeClosed = self.hingeStatus == UIHingeStatusClosed;
+ #endif
+     layout.customControlsFullBounds = dm_layout_custom_controls_full_bounds(b, hingeClosed);
+-    NSString *line = [NSString stringWithFormat:@"%@, hinge %ld%s, divisions %@, picture %@, controls %@", onTV ? @"pad only (picture on the TV)" : layout.separated ? @"split" : layout.customPicture ? @"overlay, Custom" : @"overlay",
++    NSString *line = [NSString stringWithFormat:@"%@, hinge %ld%s, divisions %@, picture %@, controls %@", onTV ? @"pad only (picture on the TV)" : layout.separated ? @"split" : layout.customPicture ? @"overlay, Custom" : self.pictureFit == DmPictureFitFill ? @"overlay, Fill" : self.pictureFit == DmPictureFitStretch ? @"overlay, Stretch" : @"overlay",
+                       (long)self.hingeStatus, self.partiallyOpen ? " (half open)" : "", regionLog, NSStringFromCGRect(layout.game), NSStringFromCGRect(layout.controls)];
+     if (![line isEqualToString:self.layoutLog]) { self.layoutLog = line; LOG("front end: layout %s", line.UTF8String); }
+     self.pad.frame = b;
+@@ -453,24 +468,25 @@ static void shell_refresh_picture_stretch(void) {
+ bool dm_setting_live(const char *env, const char *value) {
+     if (!env || !g_root.game) return false;
+     if (!strcmp(env, "DM_PICTURE_FIT")) {
+-        if (!dlsym(RTLD_DEFAULT, "dm_shell_return_to_library")) return false;
+         if (value) {
+-            if (!strcmp(value, "stretch") && g_root.customPicture) {
++            g_root.pictureFit = dm_picture_fit(value);
++            if (g_root.pictureFit != DmPictureFitFit && g_root.customPicture) {
+                 g_root.customPicture = NO;
+                 setenv("DM_VIEWPORT_CUSTOM", "0", 1);
+-                [g_root.view setNeedsLayout];
+-                [g_root.view layoutIfNeeded];
+             }
++            [g_root.view setNeedsLayout];
++            [g_root.view layoutIfNeeded];
+             shell_refresh_picture_stretch();
++            LOG("front end: picture %s (in-game menu)", g_root.pictureFit == DmPictureFitFill ? "Fill" : g_root.pictureFit == DmPictureFitStretch ? "Stretch" : "Fit");
+         }
+         return true;
+     }
+     if (!strcmp(env, "DM_VIEWPORT_CUSTOM")) {
+         if (value) {
+             BOOL on = atoi(value) != 0;
+-            if (on) {
+-                const char *fit = getenv("DM_PICTURE_FIT");
+-                if (fit && !strcmp(fit, "stretch")) setenv("DM_PICTURE_FIT", "fit", 1);
++            if (on && g_root.pictureFit != DmPictureFitFit) {
++                g_root.pictureFit = DmPictureFitFit;
++                setenv("DM_PICTURE_FIT", "fit", 1);
+             }
+             g_root.customPicture = on;
+             [g_root.view setNeedsLayout];
+diff --git a/dm/ios/tests/duo/Sources/DuoRuntimeStubs.m b/dm/ios/tests/duo/Sources/DuoRuntimeStubs.m
+index 70f2770..86dbdd7 100644
+--- a/dm/ios/tests/duo/Sources/DuoRuntimeStubs.m
++++ b/dm/ios/tests/duo/Sources/DuoRuntimeStubs.m
+@@ -126,6 +126,7 @@ uint64_t dm_gfx_capture_next(void (*cb)(void *cgimage, void *ctx), void *ctx) {
+ void dm_gfx_capture_cancel(uint64_t id) { (void)id; }
+ uint64_t mtl_present_count(void) { return 0; }
+ void mtl_present_edr(float potential, float live) { (void)potential; (void)live; }
++void mtl_present_stretch(int on) { (void)on; }
+ __thread _Atomic int dm_host_work;
+ void dm_gfx_suspend(int on) { (void)on; }
+ void dm_fstep_settle(void) {}
+diff --git a/dm/ios/tests/duo/Tests/DuoHarnessTests.m b/dm/ios/tests/duo/Tests/DuoHarnessTests.m
+index 1169818..579fa78 100644
+--- a/dm/ios/tests/duo/Tests/DuoHarnessTests.m
++++ b/dm/ios/tests/duo/Tests/DuoHarnessTests.m
+@@ -659,6 +659,20 @@ static void DuoRumbleSink(const dm_haptic_state *state) { gDuoRumble = state->mo
+     CGRect portrait = CGRectMake(0, 0, 390, 844);
+     DmLayout split = dm_layout(portrait, UIEdgeInsetsZero, NO, CGRectNull, aspect);
+     XCTAssertTrue(CGRectEqualToRect(dm_layout_custom_picture(split, portrait, 0.6, 1, 1).game, split.game));
++    // Picture Fit, Fill and Stretch: Fill covers the bounds and crops, Stretch is the bounds exactly,
++    // and a separated (portrait split) layout is never filled or stretched.
++    XCTAssertEqual(dm_picture_fit("fill"), DmPictureFitFill);
++    XCTAssertEqual(dm_picture_fit("stretch"), DmPictureFitStretch);
++    XCTAssertEqual(dm_picture_fit("fit"), DmPictureFitFit);
++    XCTAssertEqual(dm_picture_fit(NULL), DmPictureFitFit);
++    DmLayout filled = dm_layout_picture(fit, bounds, DmPictureFitFill, aspect);
++    XCTAssertTrue(CGRectContainsRect(filled.game, bounds), @"Fill covers the screen");
++    XCTAssertEqualWithAccuracy(filled.game.size.width / filled.game.size.height, aspect, 0.001, @"Fill keeps the picture shape");
++    DmLayout stretched = dm_layout_picture(fit, bounds, DmPictureFitStretch, aspect);
++    XCTAssertTrue(CGRectEqualToRect(stretched.game, bounds), @"Stretch is the whole screen");
++    XCTAssertTrue(dm_layout_stretched(stretched, bounds, DmPictureFitStretch));
++    XCTAssertFalse(dm_layout_stretched(fit, bounds, DmPictureFitFit));
++    XCTAssertTrue(CGRectEqualToRect(dm_layout_picture(split, portrait, DmPictureFitStretch, aspect).game, split.game), @"A split layout stays fitted");
+     DmLayout tabletop = dm_layout(bounds, UIEdgeInsetsZero, YES, CGRectMake(12, 320, 1133, 24), aspect);
+     XCTAssertTrue(tabletop.separated);
+     XCTAssertTrue(CGRectEqualToRect(dm_layout_custom_picture(tabletop, bounds, 0.6, 1, 1).game, tabletop.game));
+diff --git a/dm/tools/exefs_patch.py b/dm/tools/exefs_patch.py
+index 33e1128..46d2c17 100644
+--- a/dm/tools/exefs_patch.py
++++ b/dm/tools/exefs_patch.py
+@@ -193,7 +193,7 @@ def folder_fingerprint_inputs(spec: str | None) -> tuple[list[Path], list[tuple[
+             key = d if rel == '.' else f'{d}/{Path(rel).as_posix()}'
+             entries.append((key, subdirs + visible_files))
+             for n in visible_files:
+-                if n.lower().endswith(('.pchtxt', '.ips')):
++                if n.lower().endswith(('.pchtxt', '.ips', '.ips32')):
+                     p = Path(cur) / n
+                     if p.is_file():
+                         files.append(p)
+@@ -208,6 +208,11 @@ def files_for(dirs: list[str], module_bid: str) -> list[tuple[str, str, list[tup
+     Raises Error on missing folders, folders holding a module binary, IPS files without a hex
+     build-ID name, or malformed patch files targeting this module."""
+     found: list[tuple[str, str, list[tuple[int, bytes]]]] = []
++    # DM_EXEFS_PATCH_FILES: the mod chooser's selected files (port_mods.py);
++    # folders still name where to look, only these files are baked.
++    _allow = None
++    if os.environ.get('DM_EXEFS_PATCH_FILES'):
++        _allow = {os.path.realpath(f) for f in os.environ['DM_EXEFS_PATCH_FILES'].split(':') if f}
+     for d in dirs:
+         if not os.path.isdir(d):
+             raise Error(f'{d}: no such ExeFS patch folder')
+@@ -219,9 +224,11 @@ def files_for(dirs: list[str], module_bid: str) -> list[tuple[str, str, list[tup
+                 raise Error(f'{cur}: holds a module ({mod}); ExeFS code patches alongside a module binary cannot be baked safely')
+             for n in visible_files:
+                 low = n.lower()
+-                if not low.endswith(('.pchtxt', '.ips')):
++                if not low.endswith(('.pchtxt', '.ips', '.ips32')):
+                     continue
+                 p = os.path.join(cur, n)
++                if _allow is not None and os.path.realpath(p) not in _allow:
++                    continue
+                 if not os.path.isfile(p):
+                     continue
+                 with open(p, 'rb') as f:
+@@ -233,7 +240,7 @@ def files_for(dirs: list[str], module_bid: str) -> list[tuple[str, str, list[tup
+                     if recs is None:
+                         raise Error(f'{p}: malformed pchtxt patch file')
+                 else:
+-                    stem = n[:-4]
++                    stem = n.rsplit('.', 1)[0]
+                     if not HEX_BID_RE.match(stem):
+                         raise Error(f'{p}: IPS filename must be a hex build ID (at least 16 hex digits)')
+                     if not bid_match(stem, module_bid):
+diff --git a/dm/tools/port_mods.py b/dm/tools/port_mods.py
+new file mode 100644
+index 0000000..70c001f
+--- /dev/null
++++ b/dm/tools/port_mods.py
+@@ -0,0 +1,406 @@
++#!/usr/bin/env python3
++"""The mod chooser: DM_PORT_MODS / DM_PORT_MODS_DIR over the ExeFS code patches
++of mods (.pchtxt / .ips / .ips32), baked into a module before rewriting by
++exefs_patch.py (patch_nso.py). This module only discovers mods, filters them
++by the player's choice, and lists them in Settings; it never patches a module
++itself.
++
++  DM_PORT_MODS=all (default) | off | exefs | slot1 | slot2 | slot3 | <mod name>[,<mod name>]
++      all/exefs bake every discovered mod, off bakes none, a slot bakes only
++      the 1st/2nd/3rd discovered mod, a name bakes only that mod (the names
++      list-mods prints and sync-settings writes into Settings).
++  DM_PORT_MODS_DIR=default (default) | nsp_sibling | nsp_inner | documents |
++      icloud | cheats | <folder path>
++      Where mods are looked for. The default is a mods/ folder beside or
++      inside the game's NSP folder (also <game>_mods beside it).
++
++A mod is a folder holding exefs/*.pchtxt|*.ips|*.ips32 (or the patch files
++directly), an Atmosphere contents/<title ID>/exefs_patches/<ModName>/ tree, or
++a loose patch file in the mods folder. RomFS mods are not handled here.
++
++  python3 dm/tools/port_mods.py list-mods [NSP_FOLDER] [--mod DIR]...
++  python3 dm/tools/port_mods.py sync-settings [NSP_FOLDER] [--mod DIR]...
++      [--settings-tsv PATH] [--launcher-json PATH]
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import re
++import sys
++from pathlib import Path
++from typing import Optional, Sequence
++
++PATCH_SUFFIXES = ('.pchtxt', '.ips', '.ips32')
++RESERVED = {'all', 'off', 'none', 'exefs', 'romfs', 'default', '0', '1'}
++BASE_OPTIONS = [
++    ('all', 'All mods'),
++    ('off', 'Off'),
++    ('exefs', 'ExeFS (.pchtxt / .ips) only'),
++    ('slot1', 'Mod slot 1 only'),
++    ('slot2', 'Mod slot 2 only'),
++    ('slot3', 'Mod slot 3 only'),
++]
++DIR_OPTIONS = [
++    ('default', 'Beside or inside NSP folder (mods/)'),
++    ('nsp_sibling', 'Alongside NSP folder (../mods)'),
++    ('nsp_inner', 'Inside NSP folder (mods/)'),
++    ('documents', 'Documents / App Support'),
++    ('icloud', 'iCloud Drive › nxnative Mods'),
++    ('cheats', 'Cheats folder (cheats/)'),
++]
++MODS_NOTE = ('ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. '
++             'Off keeps the game unmodified, a single mod is picked by slot or by name. '
++             'The patches are written into the game when it is built, so a change here applies from the next build.')
++DIR_NOTE = 'Where the build looks for mods (beside or inside the NSP folder by default).'
++
++
++def mod_key(name: str) -> str:
++    """The name a mod appears under in Settings and is matched against DM_PORT_MODS."""
++    clean = re.sub(r'[,=\t\r\n]', '_', name).strip()
++    if clean.lower() in RESERVED or re.fullmatch(r'slot\d+', clean.lower()):
++        clean += '_mod'
++    return clean
++
++
++def _patch_files_in(folder: Path) -> list[Path]:
++    if not folder.is_dir():
++        return []
++    return [c for c in sorted(folder.iterdir()) if c.is_file() and c.suffix.lower() in PATCH_SUFFIXES]
++
++
++def discover_mod_files(mod_paths: Sequence[Path]) -> list[tuple[str, Path]]:
++    """[(mod_name, patch_file)] under mod_paths, in discovery order, deduped."""
++    found: list[tuple[str, Path]] = []
++    seen: set[Path] = set()
++
++    def add(label: str, f: Path) -> None:
++        r = f.resolve()
++        if r not in seen:
++            seen.add(r)
++            found.append((label, f))
++
++    for p in mod_paths:
++        if not p.exists():
++            continue
++        if p.is_file():
++            if p.suffix.lower() in PATCH_SUFFIXES:
++                add(p.stem, p)
++            continue
++        # The folder itself is one mod (its exefs/ or loose patch files), or a
++        # mods root holding one folder per mod (also Atmosphere layouts).
++        own = _patch_files_in(p / 'exefs') + _patch_files_in(p / 'ExeFS')
++        loose = _patch_files_in(p)
++        if own or (loose and p.name.lower() not in ('mods', 'exefs', 'exefs_patches')):
++            label = p.stem if p.name.lower() in ('exefs', 'exefs_patches') else p.name
++            for f in own + loose:
++                add(label, f)
++            continue
++        for f in loose:
++            add(f.stem, f)
++        for sub in sorted(p.iterdir()):
++            if not sub.is_dir() or sub.name.startswith(('.', '-', '_')):
++                continue
++            if sub.name.lower() in ('atmosphere', 'contents'):
++                # atmosphere/contents/<title ID>/exefs_patches/<ModName>/*.ips
++                for tree in sorted(sub.rglob('exefs_patches')):
++                    for mod_dir in sorted(tree.iterdir()):
++                        if mod_dir.is_dir():
++                            for f in _patch_files_in(mod_dir):
++                                add(mod_dir.name, f)
++                continue
++            files = (_patch_files_in(sub / 'exefs') + _patch_files_in(sub / 'ExeFS')
++                     + _patch_files_in(sub / 'exefs_patches') + _patch_files_in(sub))
++            for f in files:
++                add(sub.name, f)
++    return found
++
++
++def mod_names(candidates: Sequence[tuple[str, Path]]) -> list[str]:
++    names: list[str] = []
++    for name, _ in candidates:
++        if name not in names:
++            names.append(name)
++    return names
++
++
++def filter_by_setting(candidates: Sequence[tuple[str, Path]],
++                      setting: Optional[str]) -> list[tuple[str, Path]]:
++    """The candidates DM_PORT_MODS selects (all/off/exefs/slotN/names)."""
++    sel = (setting or 'all').strip()
++    if not sel or sel.lower() in ('off', '0', 'none', 'romfs'):
++        return []
++    if sel.lower() in ('all', '1', 'exefs'):
++        return list(candidates)
++    names = mod_names(candidates)
++    m = re.fullmatch(r'slot([1-9]\d*)', sel.lower())
++    if m:
++        idx = int(m.group(1)) - 1
++        if 0 <= idx < len(names):
++            return [(n, p) for n, p in candidates if n == names[idx]]
++        return []
++    wanted = {t.strip().lower() for t in sel.split(',') if t.strip()}
++    return [(n, p) for n, p in candidates
++            if mod_key(n).lower() in wanted or n.lower() in wanted
++            or p.stem.lower() in wanted or p.name.lower() in wanted]
++
++
++def auto_discover_mod_dirs(nsp_dir: Optional[Path],
++                           dir_setting: Optional[str] = None) -> list[Path]:
++    """Mod folders beside or inside the NSP folder that hold patch files."""
++    if nsp_dir is None or not nsp_dir.is_dir():
++        return []
++    nsp_dir = nsp_dir.resolve()
++    mode = (dir_setting or 'default').strip().lower()
++    if mode in ('0', 'off', 'none'):
++        return []
++    candidates: list[Path] = []
++    seen: set[Path] = set()
++
++    def add(cand: Path) -> None:
++        if cand.is_dir():
++            r = cand.resolve()
++            if r not in seen and discover_mod_files([r]):
++                seen.add(r)
++                candidates.append(r)
++
++    if mode in ('', 'default', 'nsp_sibling', 'sibling', 'alongside', 'game'):
++        for name in ('mods', 'Mods', f'{nsp_dir.name}_mods', f'{nsp_dir.name}-mods'):
++            add(nsp_dir.parent / name)
++    if mode in ('', 'default', 'nsp_inner', 'inner', 'inside', 'game'):
++        for name in ('mods', 'Mods'):
++            add(nsp_dir / name)
++    return candidates
++
++
++def resolve_mod_dir(dir_setting: Optional[str], title_id: str = '',
++                    game_dir: Optional[Path] = None) -> Optional[Path]:
++    """DM_PORT_MODS_DIR as a folder, for the named places and custom paths."""
++    val = (dir_setting or 'default').strip()
++    if not val or val in ('0', 'off', 'none'):
++        return None
++    if val in ('default', 'nsp_sibling', 'nsp_inner', 'game'):
++        auto = auto_discover_mod_dirs(game_dir, val)
++        if auto:
++            return auto[0]
++        if title_id:
++            cand = Path.home() / 'Library' / 'Application Support' / 'nxnative' / title_id / 'mods'
++            if cand.is_dir():
++                return cand
++        return None
++    home = Path.home()
++    if val == 'documents':
++        if title_id:
++            return home / 'Library' / 'Application Support' / 'nxnative' / title_id
++        return home / 'Documents' / 'nxnative' / 'mods'
++    if val == 'icloud':
++        root = home / 'Library' / 'Mobile Documents' / 'com~apple~CloudDocs' / 'nxnative Mods'
++        if title_id and (root / title_id).is_dir():
++            return root / title_id
++        return root
++    if val == 'cheats':
++        if title_id:
++            return home / 'Library' / 'Application Support' / 'nxnative' / title_id / 'cheats'
++        return Path.cwd() / 'cheats'
++    return Path(val).expanduser()
++
++
++def discover_roots(nsp_dir: Optional[Path], dir_setting: Optional[str] = None,
++                   title_id: str = '', extra: Sequence[Path] = ()) -> list[Path]:
++    """Every mod root a build looks in: explicit folders, then the chosen place."""
++    roots: list[Path] = []
++    for p in extra:
++        if p.exists() and p.resolve() not in [r.resolve() for r in roots]:
++            roots.append(p)
++    mode = (dir_setting or 'default').strip()
++    if mode.lower() in ('default', 'nsp_sibling', 'nsp_inner', 'game', ''):
++        roots.extend(d for d in auto_discover_mod_dirs(nsp_dir, mode)
++                     if d.resolve() not in [r.resolve() for r in roots])
++    else:
++        resolved = resolve_mod_dir(mode, title_id, nsp_dir)
++        if resolved is not None and resolved.exists() \
++                and resolved.resolve() not in [r.resolve() for r in roots]:
++            roots.append(resolved)
++    return roots
++
++
++def resolve_selection(nsp_dir: Optional[Path], setting: Optional[str] = None,
++                      dir_setting: Optional[str] = None, title_id: str = '',
++                      extra: Sequence[Path] = ()) -> tuple[list[Path], list[tuple[str, Path]]]:
++    """(mod roots, selected [(mod_name, patch_file)]) for a build."""
++    roots = discover_roots(nsp_dir, dir_setting, title_id, extra)
++    candidates = discover_mod_files(roots)
++    return roots, filter_by_setting(candidates, setting)
++
++
++def list_mods_for_settings(mod_paths: Sequence[Path]) -> list[tuple[str, str, list[Path]]]:
++    """[(key, label, [patch files])] as Settings lists them, discovery order."""
++    by_key: dict[str, list[Path]] = {}
++    order: list[str] = []
++    for name, f in discover_mod_files(mod_paths):
++        key = mod_key(name)
++        if key and key not in by_key:
++            by_key[key] = []
++            order.append(key)
++        if key:
++            by_key[key].append(f)
++    listed = []
++    for key in order:
++        files = by_key[key]
++        kinds = sorted({p.suffix.lower().lstrip('.') for p in files})
++        listed.append((key, f'Mod: {key} ({len(files)} {"/".join(kinds)})', files))
++    return listed
++
++
++def _previously_listed(settings_tsv: Optional[Path],
++                       launcher_json: Optional[Path]) -> list[tuple[str, str]]:
++    """Per-mod options already in Settings, kept across a re-sync from another
++    game's folder (settings.tsv is shared by all titles)."""
++    seen: list[tuple[str, str]] = []
++
++    def keep(key: str, label: str) -> None:
++        if key and key.lower() not in RESERVED and not re.fullmatch(r'slot\d+', key.lower()) \
++                and all(k != key for k, _ in seen):
++            seen.append((key, label))
++
++    if settings_tsv and settings_tsv.is_file():
++        for line in settings_tsv.read_text(encoding='utf-8').splitlines():
++            if line.startswith('DM_PORT_MODS\t'):
++                fields = line.split('\t')
++                if len(fields) >= 3:
++                    for choice in fields[2].split(','):
++                        if '=' in choice:
++                            keep(*choice.split('=', 1))
++    if launcher_json and launcher_json.is_file():
++        try:
++            data = json.loads(launcher_json.read_text(encoding='utf-8'))
++        except (ValueError, OSError):
++            data = {}
++        for item in data.get('settings', []) or []:
++            if item.get('env') == 'DM_PORT_MODS':
++                for opt in item.get('options', []) or []:
++                    if len(opt) >= 2:
++                        keep(opt[0], opt[1])
++    return seen
++
++
++def sync_mods_into_settings(mod_paths: Sequence[Path],
++                            settings_tsv: Optional[Path] = None,
++                            launcher_json: Optional[Path] = None) -> list[str]:
++    """List each discovered mod by name in settings.tsv and/or launcher.json.
++
++    Explicit and opt-in: settings.tsv is tracked and shared by all titles, so
++    builds never call this. Slots 1-3 are always listed, rows are never
++    duplicated, and mods listed by an earlier sync are kept."""
++    listed = list_mods_for_settings(mod_paths)
++    names = [key for key, _, _ in listed]
++    options = list(BASE_OPTIONS) + [(k, v) for k, v, _ in listed]
++    options += [(k, v) for k, v in _previously_listed(settings_tsv, launcher_json) if k not in names]
++    dir_options = list(DIR_OPTIONS)
++    for p in mod_paths:
++        s = str(p.resolve())
++        if not re.search(r'[,=\t\n]', s) and all(k != s for k, _ in dir_options):
++            dir_options.append((s, f'Custom: {p.name} ({s})'))
++
++    if settings_tsv and settings_tsv.is_file():
++        mods_row = ('DM_PORT_MODS\tchoice\t' + ','.join(f'{k}={v}' for k, v in options)
++                    + f'\tall\talways\tGame\tMods\t{MODS_NOTE}\tlevel=basic')
++        dir_row = ('DM_PORT_MODS_DIR\tchoice\t'
++                   + ','.join(f'{k}={v.replace(",", " ")}' for k, v in dir_options)
++                   + f'\tdefault\talways\tGame\tMods folder\t{DIR_NOTE}\tlevel=basic')
++        lines = settings_tsv.read_text(encoding='utf-8').splitlines()
++        found_mods = any(l.startswith('DM_PORT_MODS\t') for l in lines)
++        found_dir = any(l.startswith('DM_PORT_MODS_DIR\t') for l in lines)
++        out: list[str] = []
++        wrote_mods = wrote_dir = False
++        for line in lines:
++            if line.startswith('DM_PORT_MODS\t'):
++                if not wrote_mods:
++                    out.append(mods_row)
++                    wrote_mods = True
++            elif line.startswith('DM_PORT_MODS_DIR\t'):
++                if not wrote_dir:
++                    out.append(dir_row)
++                    wrote_dir = True
++            else:
++                out.append(line)
++                if line.startswith('DM_PICTURE_FIT\t'):
++                    if not found_mods:
++                        out.append(mods_row)
++                        found_mods = True
++                    if not found_dir:
++                        out.append(dir_row)
++                        found_dir = True
++        if not found_mods:
++            out.append(mods_row)
++        if not found_dir:
++            out.append(dir_row)
++        settings_tsv.write_text('\n'.join(out) + '\n', encoding='utf-8')
++
++    if launcher_json and launcher_json.is_file():
++        data = json.loads(launcher_json.read_text(encoding='utf-8'))
++        entries = {
++            'DM_PORT_MODS': {'env': 'DM_PORT_MODS', 'kind': 'choice', 'section': 'Game',
++                             'label': 'Mods', 'note': MODS_NOTE, 'default': 'all',
++                             'options': [[k, v] for k, v in options], 'level': 'basic'},
++            'DM_PORT_MODS_DIR': {'env': 'DM_PORT_MODS_DIR', 'kind': 'choice', 'section': 'Game',
++                                 'label': 'Mods folder', 'note': DIR_NOTE, 'default': 'default',
++                                 'options': [[k, v] for k, v in dir_options], 'level': 'basic'},
++        }
++        new_settings, replaced = [], set()
++        for item in data.get('settings', []) or []:
++            env = item.get('env')
++            if env in entries and env not in replaced:
++                new_settings.append(entries[env])
++                replaced.add(env)
++            elif env not in entries:
++                new_settings.append(item)
++        for env in ('DM_PORT_MODS', 'DM_PORT_MODS_DIR'):
++            if env not in replaced:
++                new_settings.append(entries[env])
++        data['settings'] = new_settings
++        launcher_json.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
++    return names
++
++
++def main(argv: Optional[Sequence[str]] = None) -> int:
++    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
++    sub = ap.add_subparsers(dest='cmd', required=True)
++    for name, help_text in (('list-mods', 'list the mods sync-settings would add, changing nothing'),
++                            ('sync-settings', 'list the discovered mods by name in Settings')):
++        p = sub.add_parser(name, help=help_text)
++        p.add_argument('nsp_folder', nargs='?', help='the game NSP folder (mods/ beside or inside it)')
++        p.add_argument('--mod', action='append', default=[], metavar='DIR',
++                       help='a mod folder or mods root (repeatable)')
++        p.add_argument('--title-id', default=os.environ.get('DM_GAME', ''))
++        if name == 'sync-settings':
++            repo = Path(__file__).resolve().parents[2]
++            p.add_argument('--settings-tsv', type=Path,
++                           default=repo / 'dm' / 'games' / 'settings.tsv')
++            p.add_argument('--launcher-json', type=Path, default=None,
++                           help="a built app's dm/launcher.json to update too")
++    args = ap.parse_args(argv)
++    nsp_dir = Path(args.nsp_folder).expanduser() if args.nsp_folder else None
++    roots = discover_roots(nsp_dir, os.environ.get('DM_PORT_MODS_DIR', 'default'),
++                           args.title_id, [Path(m).expanduser() for m in args.mod])
++    if args.cmd == 'list-mods':
++        listed = list_mods_for_settings(roots)
++        if not listed:
++            print('[mods] no mods found (put .pchtxt / .ips files in a mods/ folder '
++                  'beside or inside the NSP folder, one folder per mod)')
++            return 0
++        print(f'[mods] mods sync-settings would list in Settings ({len(listed)}):')
++        for i, (key, label, files) in enumerate(listed, 1):
++            print(f'  slot{i if i <= 3 else ""} {key}: {label} — '
++                  + ', '.join(str(f) for f in files))
++        print('[mods] DM_PORT_MODS choices: '
++              + ','.join(f'{k}={v}' for k, v in BASE_OPTIONS + [(k, v) for k, v, _ in listed]))
++        return 0
++    names = sync_mods_into_settings(roots, args.settings_tsv, args.launcher_json)
++    print(f'[mods] synced {len(names)} mod(s) into Settings: {", ".join(names) or "none found"}')
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())
+diff --git a/dm/tools/tests/test_launcher_settings.py b/dm/tools/tests/test_launcher_settings.py
+index dbae2a9..2e3a993 100644
+--- a/dm/tools/tests/test_launcher_settings.py
++++ b/dm/tools/tests/test_launcher_settings.py
+@@ -222,7 +222,7 @@ class LauncherSettingsTests(unittest.TestCase):
+     def test_iphone_switches_only_on_the_iphone(self):   # the frame-rate counter, touch feedback and menu button are the iOS front end's (front_ios.m, DmGamepad.m)
+         ios, mac = build(BOTW, 'nvn'), build(BOTW, 'nvn', 'mac')
+         self.assertEqual(build(BOTW, 'nvn', 'ios').keys(), ios.keys())   # ios when unset
+-        self.assertEqual(set(ios) - set(mac), {'DM_SHOW_FPS', 'DM_TOUCH_HAPTICS', 'DM_TOUCH_SIZE', 'DM_TOUCH_STICK', 'DM_AUDIO_MIX', 'DM_MENU_BUTTON', 'DM_ROTATION', 'DM_VIEWPORT_CUSTOM', 'DM_VIEWPORT_SCALE', 'DM_VIEWPORT_X', 'DM_VIEWPORT_Y'})
++        self.assertEqual(set(ios) - set(mac), {'DM_SHOW_FPS', 'DM_TOUCH_HAPTICS', 'DM_TOUCH_SIZE', 'DM_TOUCH_STICK', 'DM_AUDIO_MIX', 'DM_MENU_BUTTON', 'DM_ROTATION', 'DM_VIEWPORT_CUSTOM', 'DM_VIEWPORT_SCALE', 'DM_VIEWPORT_X', 'DM_VIEWPORT_Y', 'DM_PICTURE_FIT'})
+         menu = ios['DM_MENU_BUTTON']
+         self.assertEqual((menu['section'], menu['kind'], menu['default']), ('Controls', 'choice', 'dim'))
+         self.assertEqual(menu['options'], [['dim', 'Dimmed'], ['fade', 'Auto-hide'], ['off', 'Off']])
+@@ -306,7 +306,7 @@ class LauncherSettingsTests(unittest.TestCase):
+             listed = settings.build(BOTW, tmp, Path(tmp) / 'control.nacp')
+         rows = {s['env']: s for s in listed['settings']}
+         self.assertEqual(listed['schema'], 1)
+-        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_RUMBLE', 'DM_NETWORK'])
++        self.assertEqual([e for e, s in rows.items() if s.get('level') == 'basic'], ['DM_FPS_TARGET', 'DM_RENDER_SCALE', 'DM_OPMODE', 'DM_LANG', 'DM_PORT_MODS', 'DM_PORT_MODS_DIR', 'DM_RUMBLE', 'DM_NETWORK'])
+         self.assertEqual((rows['DM_NETWORK']['on'], rows['DM_NETWORK']['off'], rows['DM_NETWORK']['default']), ('lan', 'off', 'off'))
+         self.assertEqual(rows['DM_RUMBLE_GAIN']['needs'], 'DM_RUMBLE=1')
+         self.assertFalse({'level', 'needs'} & set(rows['DM_METAL_HUD']), 'a row without meta has no optional fields')
+diff --git a/dm/tools/tests/test_port_mods.py b/dm/tools/tests/test_port_mods.py
+new file mode 100644
+index 0000000..d4c3ed7
+--- /dev/null
++++ b/dm/tools/tests/test_port_mods.py
+@@ -0,0 +1,116 @@
++#!/usr/bin/env python3
++"""Tests for dm/tools/port_mods.py, the DM_PORT_MODS mod chooser."""
++from __future__ import annotations
++
++import json
++import os
++from pathlib import Path
++import sys
++import tempfile
++import unittest
++from unittest import mock
++
++REPO = Path(__file__).resolve().parents[3]
++sys.path.insert(0, str(REPO / 'dm/tools'))
++import exefs_patch as ep  # noqa: E402
++import port_mods as pm  # noqa: E402
++
++BID = '158C0C7399AABD7BF83795C2EF3484C7'
++
++
++def make_mods(root: Path) -> Path:
++    """<root>/game (NSP folder) with <root>/mods holding three mods."""
++    nsp = root / 'game'
++    nsp.mkdir(parents=True)
++    mods = root / 'mods'
++    for name in ('01_wide', '02_lod', 'all'):
++        d = mods / name / 'exefs'
++        d.mkdir(parents=True)
++        (d / 'patch.pchtxt').write_text(f'@nsobid-{BID}\n@enabled\n00000100 1F2003D5\n')
++    ips = mods / '03_ips' / 'exefs'
++    ips.mkdir(parents=True)
++    (ips / f'{BID}.ips32').write_bytes(b'IPS32' + (0x200).to_bytes(4, 'big')
++                                       + (4).to_bytes(2, 'big') + b'\xaa' * 4 + b'EEOF')
++    (mods / 'loose.pchtxt').write_text(f'@nsobid-{BID}\n@enabled\n00000200 1F2003D5\n')
++    return nsp
++
++
++class PortModsTests(unittest.TestCase):
++    def test_discovery_and_choices(self):
++        with tempfile.TemporaryDirectory() as td:
++            nsp = make_mods(Path(td))
++            roots, selected = pm.resolve_selection(nsp, 'all')
++            self.assertEqual([r.name for r in roots], ['mods'])
++            names = pm.mod_names(selected)
++            self.assertEqual(names, ['loose', '01_wide', '02_lod', '03_ips', 'all'])
++            for choice, want in (('off', []), ('exefs', names), ('slot1', ['loose']),
++                                 ('slot2', ['01_wide']), ('slot3', ['02_lod']),
++                                 ('slot9', []), ('02_lod', ['02_lod']),
++                                 ('all_mod', ['all']), ('01_wide,02_lod', ['01_wide', '02_lod'])):
++                _r, got = pm.resolve_selection(nsp, choice)
++                self.assertEqual(pm.mod_names(got), want, choice)
++
++    def test_inner_and_dir_setting(self):
++        with tempfile.TemporaryDirectory() as td:
++            nsp = make_mods(Path(td))
++            inner = nsp / 'mods' / 'inner_mod' / 'exefs'
++            inner.mkdir(parents=True)
++            (inner / 'p.pchtxt').write_text(f'@nsobid-{BID}\n@enabled\n00000100 1F2003D5\n')
++            _r, sibling = pm.resolve_selection(nsp, 'all', 'nsp_sibling')
++            self.assertNotIn('inner_mod', pm.mod_names(sibling))
++            _r, inside = pm.resolve_selection(nsp, 'all', 'nsp_inner')
++            self.assertEqual(pm.mod_names(inside), ['inner_mod'])
++            _r, both = pm.resolve_selection(nsp, 'all', 'default')
++            self.assertIn('inner_mod', pm.mod_names(both))
++
++    def test_list_and_sync_settings(self):
++        with tempfile.TemporaryDirectory() as td:
++            root = Path(td)
++            nsp = make_mods(root)
++            listed = pm.list_mods_for_settings([root / 'mods'])
++            self.assertEqual([k for k, _v, _f in listed],
++                             ['loose', '01_wide', '02_lod', '03_ips', 'all_mod'])
++            tsv = root / 'settings.tsv'
++            tsv.write_text('DM_PICTURE_FIT\tchoice\tfit=Fit,fill=Fill,stretch=Stretch\tfit\t'
++                           'platform:ios\tGame\tPicture\t\n')
++            ljson = root / 'launcher.json'
++            ljson.write_text(json.dumps({'schema': 1, 'game': '0100000000000000', 'settings': []}))
++            names = pm.sync_mods_into_settings([root / 'mods'], tsv, ljson)
++            self.assertEqual(names, ['loose', '01_wide', '02_lod', '03_ips', 'all_mod'])
++            text = tsv.read_text()
++            self.assertEqual(text.count('DM_PORT_MODS\tchoice\t'), 1)
++            self.assertEqual(text.count('DM_PORT_MODS_DIR\tchoice\t'), 1)
++            for token in ('all=All mods', 'off=Off', 'slot1=Mod slot 1 only',
++                          'slot3=Mod slot 3 only', '01_wide=Mod: 01_wide'):
++                self.assertIn(token, text)
++            # A re-sync from an empty folder keeps the listed mods and the slots,
++            # and never duplicates a row.
++            pm.sync_mods_into_settings([root / 'nowhere'], tsv, ljson)
++            text = tsv.read_text()
++            self.assertEqual(text.count('DM_PORT_MODS\tchoice\t'), 1)
++            self.assertIn('01_wide=Mod: 01_wide', text)
++            self.assertIn('slot2=Mod slot 2 only', text)
++            settings = json.loads(ljson.read_text())['settings']
++            self.assertEqual([s['env'] for s in settings], ['DM_PORT_MODS', 'DM_PORT_MODS_DIR'])
++            self.assertEqual(settings[0]['default'], 'all')
++            self.assertEqual([o[0] for o in settings[0]['options']][:6],
++                             ['all', 'off', 'exefs', 'slot1', 'slot2', 'slot3'])
++
++    def test_selected_files_allowlist_and_ips32(self):
++        with tempfile.TemporaryDirectory() as td:
++            root = Path(td)
++            nsp = make_mods(root)
++            roots, selected = pm.resolve_selection(nsp, 'slot2')
++            env = {'DM_EXEFS_PATCH_FILES': ':'.join(str(p.resolve()) for _n, p in selected)}
++            with mock.patch.dict(os.environ, env):
++                files = ep.files_for([str(r) for r in roots], BID)
++            self.assertEqual([Path(p).parent.parent.name for p, _h, _r in files], ['01_wide'])
++            # Without an allowlist every matching file is taken, .ips32 included.
++            with mock.patch.dict(os.environ, {}, clear=False):
++                os.environ.pop('DM_EXEFS_PATCH_FILES', None)
++                files = ep.files_for([str(r) for r in roots], BID)
++            self.assertTrue(any(p.endswith('.ips32') for p, _h, _r in files))
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
+index 9d45f43..8a79e5a 100755
+--- a/scripts/build_ipa_from_nsp.py
++++ b/scripts/build_ipa_from_nsp.py
+@@ -53,6 +53,7 @@ import ue3_defaults
+ import proc_group   # a tool's run in a process group of its own, stopped whole
+ import run_saves   # cloud saves off for the build's host runs (tool_env, the prebuild)
+ import exefs_patch   # ExeFS code patches of mods (IPS, IPS32, pchtxt) baked into modules before rewriting
++import port_mods   # the mod chooser: DM_PORT_MODS / DM_PORT_MODS_DIR over ExeFS code patches of mods
+ import nso   # the code module loader: nso.Error is a damaged module (its file cut short or not what its header says)
+ import tree_tar   # one file in place of a build's folders of many small files
+ import shader_lib   # the shader libraries as one file, read in place
+@@ -2700,6 +2701,42 @@ def resolve_exefs_patches(cli_dirs, setting_spec='', env_spec: str | None = None
+     return ':'.join(resolved)
+ 
+ 
++def resolve_port_mods(args, env, nsp_dir, exefs_spec):
++    """The mod chooser (DM_PORT_MODS / DM_PORT_MODS_DIR, --mods / --no-mods / --mod):
++    discover ExeFS code-patch mods beside or inside the NSP folder, keep the ones
++    the choice selects, and hand them to the rewriter as DM_EXEFS_PATCHES folders
++    plus a DM_EXEFS_PATCH_FILES allowlist of the selected files. An explicit
++    --exefs-patches folder keeps all of its files. Returns the exefs_spec to use."""
++    setting = getattr(args, 'mods', None) or env.get('DM_PORT_MODS') or 'all'
++    if getattr(args, 'no_mods', False):
++        setting = 'off'
++    extra = [Path(m).expanduser() for m in (getattr(args, 'mod', None) or [])]
++    for m in extra:
++        if not m.exists():
++            raise BuildError(f'--mod folder does not exist: {m}')
++    roots, selected = port_mods.resolve_selection(
++        Path(nsp_dir), setting, env.get('DM_PORT_MODS_DIR', 'default'),
++        env.get('DM_GAME', '') or (getattr(args, 'title_id', None) or ''), extra)
++    if not roots:
++        return exefs_spec
++    names = port_mods.mod_names(port_mods.discover_mod_files(roots))
++    chosen = port_mods.mod_names(selected)
++    say(f"Mods ({setting}): {', '.join(chosen) if chosen else 'none'}"
++        + (f" of {', '.join(names)}" if names and chosen != names else '')
++        + f" from {':'.join(str(r) for r in roots)}")
++    if not selected:
++        return exefs_spec
++    dirs = [str(r.resolve()) for r in roots]
++    files = [str(p.resolve()) for _n, p in selected]
++    for d in exefs_patch.split_dirs(exefs_spec):
++        if d not in dirs:
++            dirs.append(d)
++        files.extend(str(p.resolve()) for _n, p in port_mods.discover_mod_files([Path(d)]))
++    env['DM_PORT_MODS'] = setting
++    env['DM_EXEFS_PATCH_FILES'] = ':'.join(dict.fromkeys(files))
++    return ':'.join(dirs)
++
++
+ def resolve_romfs_overlays(cli_dirs):
+     """RomFS mod folders (--romfs-overlay), each a RomFS root as DM_ROMFS_OVERLAY names one, in priority order (the first wins).
+ 
+@@ -2930,7 +2967,7 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
+     except OSError: own = []
+     exefs_files, exefs_entries = exefs_patch.folder_fingerprint_inputs(env.get('DM_EXEFS_PATCHES'))
+     key = fingerprint(('files', rewriter_tool_files(repo, patch_files(repo, exe_dir, mods, env.get('DM_GAME'))) + [repo / 'dm/tools/cheat_bake.py'] + list(src.values()) + ([manifest] if manifest.is_file() else []) + ([resolved_cheat] if resolved_cheat is not None else [])), names, capstone.__version__,
+-                      {k: env.get(k) for k in ('DM_PATCH_FRONT', 'DM_GAME', 'DM_EXEFS_PATCHES')}, own,
++                      {k: env.get(k) for k in ('DM_PATCH_FRONT', 'DM_GAME', 'DM_EXEFS_PATCHES', 'DM_EXEFS_PATCH_FILES', 'DM_PORT_MODS')}, own,
+                       ('files', exefs_files), exefs_entries, bool(resolved_cheat))
+     if rewrite_outputs_complete(out, names, manifest.is_file()) and (resolved_cheat is None or (out / 'cheat_trampolines.tsv').is_file()) and reused(kf, key) is not None:
+         if 'main' in src:
+@@ -5314,6 +5351,9 @@ def parse_args(argv):
+     ap.add_argument('--acnh-speedfix', type=Path, metavar='DIR', help='opt in to Animal Crossing 60 fps on iOS using a checkout of tmouh/acnh-60fps v1.4.6')
+     ap.add_argument('--romfs-overlay', action='append', metavar='DIR', help='mod folder(s) of game files (each a RomFS root, as DM_ROMFS_OVERLAY takes one) layered over the game\'s RomFS, in priority order: the first wins (repeatable or :-separated; packed into the iPhone or Mac app, or set in the Mac run command); their shaders are built beside the game\'s')
+     ap.add_argument('--exefs-patches', action='append', metavar='DIR', help='folder(s) of Atmosphère/IPSwitch ExeFS code patches (*.ips, *.pchtxt) to bake into modules before rewriting, in priority order (repeatable or :-separated; default: EXEFS_PATCHES / DM_EXEFS_PATCHES)')
++    ap.add_argument('--mods', metavar='CHOICE', help='the mod chooser: all (default), off, exefs, slot1, slot2, slot3, or mod names comma-separated, over the ExeFS code-patch mods in the mods folder beside or inside the NSP folder (DM_PORT_MODS / DM_PORT_MODS_DIR; dm/tools/port_mods.py list-mods shows the names)')
++    ap.add_argument('--no-mods', action='store_true', help='build the game unmodified by mods (the same as --mods off)')
++    ap.add_argument('--mod', action='append', metavar='DIR', help='a mod folder or mods root for the mod chooser, beside the auto-discovered ones (repeatable)')
+     ap.add_argument('--platform', choices=('ios', 'mac', 'mac-app'), help='ios = the IPA (or the Xcode project); mac = for development: build only what running the game on this Mac needs (the Mac shaders and the Mac host, '
+                     'no iOS shaders, Xcode project or IPA), keep the extracted files and print the command that runs the game; mac-app = what mac builds, then a self-contained, double-clickable '
+                     'Mac app of the game (default: <game name>.app in the NSP folder, -o names another) (default: the PLATFORM setting, ios)')
+@@ -5745,6 +5785,7 @@ def _main(args, cleanup):
+     py = sys.executable
+     env['DM_PYTHON'] = py
+     exefs_spec = resolve_exefs_patches(getattr(args, 'exefs_patches', None), EXEFS_PATCHES, env.get('DM_EXEFS_PATCHES'))
++    exefs_spec = resolve_port_mods(args, env, nsp_dir, exefs_spec)
+     if exefs_spec:
+         env['DM_EXEFS_PATCHES'] = exefs_spec
+         say(f'ExeFS code patches: {exefs_spec}')
+diff --git a/scripts/build_ipa_with_mods.py b/scripts/build_ipa_with_mods.py
+new file mode 100644
+index 0000000..a64f1bd
+--- /dev/null
++++ b/scripts/build_ipa_with_mods.py
+@@ -0,0 +1,77 @@
++#!/usr/bin/env python3
++"""Drop-in wrapper around scripts/build_ipa_from_nsp.py with the mod chooser.
++
++Mods are ExeFS code patches (.pchtxt / .ips / .ips32) in a mods/ folder beside
++or inside the NSP folder, one folder per mod (its exefs/ subfolder, or the
++patch files directly). They are baked into the game when it is built.
++
++  --mods <choice>   all (default), off, exefs, slot1, slot2, slot3, or mod
++                    names comma-separated (DM_PORT_MODS)
++  --no-mods         the same as --mods off
++  --mod <folder>    a mod folder or mods root beside the auto-discovered ones
++  --list-mods       print the mods sync-settings would list, build nothing
++  --sync-settings   also list the discovered mods by name in
++                    dm/games/settings.tsv (opt-in: that file is tracked and
++                    shared by all titles), then build
++
++Every other argument goes to build_ipa_from_nsp.py unchanged.
++"""
++from __future__ import annotations
++
++import os
++import runpy
++import sys
++from pathlib import Path
++
++REPO_ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(REPO_ROOT / 'dm' / 'tools'))
++
++import port_mods  # noqa: E402
++
++
++def main() -> int:
++    cleaned = [sys.argv[0]]
++    argv = sys.argv[1:]
++    sync_settings = list_mods = False
++    nsp_dir: Path | None = None
++    extra: list[Path] = []
++    i = 0
++    while i < len(argv):
++        a = argv[i]
++        if a == '--list-mods':
++            list_mods = True
++            i += 1
++        elif a == '--sync-settings':
++            sync_settings = True
++            i += 1
++        elif a == '--mod' and i + 1 < len(argv):
++            extra.append(Path(argv[i + 1]).expanduser())
++            cleaned += [a, argv[i + 1]]
++            i += 2
++        elif a.startswith('--mod='):
++            extra.append(Path(a.split('=', 1)[1]).expanduser())
++            cleaned.append(a)
++            i += 1
++        else:
++            if not a.startswith('-') and nsp_dir is None and os.path.isdir(a):
++                nsp_dir = Path(a).resolve()
++            cleaned.append(a)
++            i += 1
++    if list_mods or sync_settings:
++        roots = port_mods.discover_roots(
++            nsp_dir, os.environ.get('DM_PORT_MODS_DIR', 'default'),
++            os.environ.get('DM_GAME', ''), extra)
++        if list_mods:
++            return port_mods.main(['list-mods'] + ([str(nsp_dir)] if nsp_dir else [])
++                                  + [x for m in extra for x in ('--mod', str(m))])
++        names = port_mods.sync_mods_into_settings(
++            roots, REPO_ROOT / 'dm' / 'games' / 'settings.tsv')
++        print(f'[mods] synced {len(names)} mod(s) into Settings: {", ".join(names) or "none found"}')
++    target = REPO_ROOT / 'scripts' / 'build_ipa_from_nsp.py'
++    sys.argv = [str(target)] + cleaned[1:]
++    runpy.run_path(str(target), run_name='__main__')
++    return 0
++
++
++if __name__ == '__main__':
++    sys.exit(main())

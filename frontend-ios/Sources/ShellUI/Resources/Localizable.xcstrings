@@ -4289,6 +4289,70 @@
         }
       }
     },
+    "All mods": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Mods"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All mods"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los mods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les mods"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le mod"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのMod"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 모드"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos os mods"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla moddar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部模组"
+          }
+        }
+      }
+    },
     "Allow other apps to keep playing audio alongside games.": {
       "localizations": {
         "de": {
@@ -4413,6 +4477,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在系统设置中允许照片访问以保存图标，或直接使用下方启动链接。"
+          }
+        }
+      }
+    },
+    "Alongside NSP folder (../mods)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neben dem NSP-Ordner (../mods)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alongside NSP folder (../mods)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junto a la carpeta NSP (../mods)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À côté du dossier NSP (../mods)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accanto alla cartella NSP (../mods)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSPフォルダの横（../mods）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 폴더 옆 (../mods)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao lado da pasta NSP (../mods)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bredvid NSP-mappen (../mods)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 文件夹旁边（../mods）"
           }
         }
       }
@@ -5949,6 +6077,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在画面下方"
+          }
+        }
+      }
+    },
+    "Beside or inside NSP folder (mods/)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neben oder im NSP-Ordner (mods/)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beside or inside NSP folder (mods/)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junto a la carpeta NSP o dentro (mods/)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À côté du dossier NSP ou dedans (mods/)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accanto alla cartella NSP o al suo interno (mods/)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSPフォルダの横または中（mods/）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 폴더 옆이나 안 (mods/)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao lado da pasta NSP ou dentro (mods/)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bredvid eller i NSP-mappen (mods/)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 文件夹旁边或里面（mods/）"
           }
         }
       }
@@ -7933,6 +8125,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "金手指"
+          }
+        }
+      }
+    },
+    "Cheats folder (cheats/)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats-Ordner (cheats/)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats folder (cheats/)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de trucos (cheats/)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier des codes (cheats/)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartella trucchi (cheats/)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チートフォルダ（cheats/）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "치트 폴더 (cheats/)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasta de cheats (cheats/)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuskmapp (cheats/)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指文件夹（cheats/）"
           }
         }
       }
@@ -11649,6 +11905,70 @@
         }
       }
     },
+    "Documents / App Support": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents / App Support"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "de": {
@@ -13249,6 +13569,134 @@
         }
       }
     },
+    "ExeFS (.pchtxt / .ips) only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ExeFS (.pchtxt / .ips)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS (.pchtxt / .ips) only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo ExeFS (.pchtxt / .ips)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS uniquement (.pchtxt / .ips)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo ExeFS (.pchtxt / .ips)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFSのみ（.pchtxt / .ips）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS만 (.pchtxt / .ips)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente ExeFS (.pchtxt / .ips)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endast ExeFS (.pchtxt / .ips)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅 ExeFS（.pchtxt /.ips）"
+          }
+        }
+      }
+    },
+    "ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS-Code-Patches (.pchtxt / .ips) aus dem mods-Ordner neben oder im NSP-Ordner. Aus lässt das Spiel unverändert, ein einzelner Mod wird nach Platz oder Name gewählt. Die Patches werden beim Bauen in das Spiel geschrieben, eine Änderung gilt ab dem nächsten Build."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS code patches (.pchtxt / .ips) from the mods folder beside or inside the NSP folder. Off keeps the game unmodified, a single mod is picked by slot or by name. The patches are written into the game when it is built, so a change here applies from the next build."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parches de código ExeFS (.pchtxt / .ips) de la carpeta mods junto a la carpeta NSP o dentro de ella. Desactivado deja el juego sin cambios, un solo mod se elige por ranura o por nombre. Los parches se escriben en el juego al compilarlo, así que un cambio se aplica desde la siguiente compilación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correctifs de code ExeFS (.pchtxt / .ips) du dossier mods à côté du dossier NSP ou dedans. Désactivé laisse le jeu inchangé, un seul mod se choisit par emplacement ou par nom. Les correctifs sont écrits dans le jeu à la compilation, un changement s'applique donc à partir de la compilation suivante."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patch di codice ExeFS (.pchtxt / .ips) dalla cartella mods accanto alla cartella NSP o al suo interno. Disattivato lascia il gioco invariato, una singola mod si sceglie per slot o per nome. Le patch vengono scritte nel gioco durante la build, quindi una modifica vale dalla build successiva."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSPフォルダの横または中にあるmodsフォルダのExeFSコードパッチ（.pchtxt / .ips）。オフではゲームは変更されず、単一のModはスロットまたは名前で選びます。パッチはゲームのビルド時に書き込まれるため、変更は次のビルドから適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 폴더 옆이나 안에 있는 mods 폴더의 ExeFS 코드 패치(.pchtxt / .ips)입니다. 끄면 게임이 변경되지 않고, 단일 모드는 슬롯이나 이름으로 고릅니다. 패치는 게임을 빌드할 때 기록되므로 변경은 다음 빌드부터 적용됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patches de código ExeFS (.pchtxt / .ips) da pasta mods ao lado da pasta NSP ou dentro dela. Desligado mantém o jogo sem alterações, um único mod é escolhido por slot ou por nome. Os patches são gravados no jogo ao compilar, então uma mudança vale a partir da próxima compilação."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ExeFS-kodpatchar (.pchtxt / .ips) från mods-mappen bredvid eller i NSP-mappen. Av lämnar spelet oförändrat, en enskild modd väljs efter plats eller namn. Patcharna skrivs in i spelet när det byggs, så en ändring gäller från nästa bygge."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 NSP 文件夹旁边或里面 mods 文件夹的 ExeFS 代码补丁（.pchtxt / .ips）。关闭可保持游戏原样，单个模组可按槽位或名称选择。补丁在构建游戏时写入，因此这里的更改从下一次构建起生效。"
+          }
+        }
+      }
+    },
     "Exit": {
       "localizations": {
         "de": {
@@ -13825,70 +14273,6 @@
         }
       }
     },
-    "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Füllen schneidet das 16:9-Bild des Spiels zu, damit es den Bildschirm ausfüllt. Lebensleisten, Untertitel oder Karten am Rand können abgeschnitten werden. Ein Vollbild ohne Zuschnitt braucht einen Patch für jedes Spiel."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rellenar recorta la imagen 16:9 del juego para cubrir la pantalla. Se pueden cortar barras de vida, subtítulos o mapas cerca de los bordes. Una imagen a pantalla completa sin recorte necesita un parche para cada juego."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remplir recadre l’image 16:9 du jeu pour couvrir l’écran. Les barres de vie, sous-titres ou cartes près des bords peuvent être coupés. Une image plein écran sans recadrage demande un patch pour chaque jeu."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riempi ritaglia l’immagine 16:9 del gioco per coprire lo schermo. Barre della salute, sottotitoli o mappe vicino ai bordi possono venire tagliati. Un’immagine a schermo intero senza ritaglio richiede una patch per ogni gioco."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「全体に表示」は、ゲームの 16:9 の映像を切り取って画面全体を覆います。端の近くにある体力ゲージ、字幕、マップなどが切れることがあります。切り取らずに全画面表示するには、ゲームごとのパッチが必要です。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "채우기는 게임의 16:9 화면을 잘라 화면을 덮습니다. 가장자리 근처의 체력 바, 자막, 지도가 잘릴 수 있습니다. 자르지 않고 전체 화면으로 보려면 게임마다 패치가 필요합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preencher corta a imagem 16:9 do jogo para cobrir a tela. Barras de vida, legendas ou mapas perto das bordas podem ser cortados. Uma imagem em tela cheia sem corte precisa de um patch para cada jogo."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fyll beskär spelets 16:9-bild så att den täcker skärmen. Hälsomätare, undertexter eller kartor nära kanterna kan skäras bort. En helskärmsbild utan beskärning kräver en patch för varje spel."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "填充会裁切游戏的 16:9 画面以铺满屏幕。边缘附近的血条、字幕或地图可能被裁掉。不裁切的全屏画面需要为每个游戏单独打补丁。"
-          }
-        }
-      }
-    },
     "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. A full-screen picture without cropping needs a patch for each game. Stretch fills the screen without cropping, but the picture is stretched to the screen's shape.": {
       "localizations": {
         "de": {
@@ -13949,6 +14333,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "填充会裁切游戏的 16:9 画面以铺满屏幕。边缘附近的血条、字幕或地图可能被裁掉。不裁切的全屏画面需要为每个游戏单独打补丁。拉伸会不裁切地铺满屏幕，但画面会按屏幕比例拉伸变形。"
+          }
+        }
+      }
+    },
+    "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Füllen schneidet das 16:9-Bild des Spiels zu, damit es den Bildschirm ausfüllt. Lebensleisten, Untertitel oder Karten am Rand können abgeschnitten werden. Ein Vollbild ohne Zuschnitt braucht einen Patch für jedes Spiel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill crops the game's 16:9 picture to cover the screen. Health bars, subtitles or maps near the edges can be cut off. Stretch scales the whole picture to the screen without cropping, so it looks wider than it should: circles turn into ovals."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellenar recorta la imagen 16:9 del juego para cubrir la pantalla. Se pueden cortar barras de vida, subtítulos o mapas cerca de los bordes. Una imagen a pantalla completa sin recorte necesita un parche para cada juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplir recadre l’image 16:9 du jeu pour couvrir l’écran. Les barres de vie, sous-titres ou cartes près des bords peuvent être coupés. Une image plein écran sans recadrage demande un patch pour chaque jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riempi ritaglia l’immagine 16:9 del gioco per coprire lo schermo. Barre della salute, sottotitoli o mappe vicino ai bordi possono venire tagliati. Un’immagine a schermo intero senza ritaglio richiede una patch per ogni gioco."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「全体に表示」は、ゲームの 16:9 の映像を切り取って画面全体を覆います。端の近くにある体力ゲージ、字幕、マップなどが切れることがあります。切り取らずに全画面表示するには、ゲームごとのパッチが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "채우기는 게임의 16:9 화면을 잘라 화면을 덮습니다. 가장자리 근처의 체력 바, 자막, 지도가 잘릴 수 있습니다. 자르지 않고 전체 화면으로 보려면 게임마다 패치가 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preencher corta a imagem 16:9 do jogo para cobrir a tela. Barras de vida, legendas ou mapas perto das bordas podem ser cortados. Uma imagem em tela cheia sem corte precisa de um patch para cada jogo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fyll beskär spelets 16:9-bild så att den täcker skärmen. Hälsomätare, undertexter eller kartor nära kanterna kan skäras bort. En helskärmsbild utan beskärning kräver en patch för varje spel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填充会裁切游戏的 16:9 画面以铺满屏幕。边缘附近的血条、字幕或地图可能被裁掉。拉伸会把整个画面缩放到屏幕大小而不裁切，因此看起来会比应有的更宽：圆形会变成椭圆形。"
           }
         }
       }
@@ -19329,6 +19777,70 @@
         }
       }
     },
+    "Inside NSP folder (mods/)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im NSP-Ordner (mods/)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inside NSP folder (mods/)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro de la carpeta NSP (mods/)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le dossier NSP (mods/)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro la cartella NSP (mods/)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSPフォルダの中（mods/）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 폴더 안 (mods/)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro da pasta NSP (mods/)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I NSP-mappen (mods/)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSP 文件夹里面（mods/）"
+          }
+        }
+      }
+    },
     "Install a newer version of this app to play this game.": {
       "localizations": {
         "de": {
@@ -23869,6 +24381,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "与其他音频混音"
+          }
+        }
+      }
+    },
+    "Mod slot 1 only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Mod-Platz 1"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod slot 1 only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo ranura de mod 1"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emplacement de mod 1 uniquement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo slot mod 1"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modスロット1のみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드 슬롯 1만"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente slot de mod 1"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endast modplats 1"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅模组槽位 1"
+          }
+        }
+      }
+    },
+    "Mod slot 2 only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Mod-Platz 2"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod slot 2 only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo ranura de mod 2"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emplacement de mod 2 uniquement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo slot mod 2"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modスロット2のみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드 슬롯 2만"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente slot de mod 2"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endast modplats 2"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅模组槽位 2"
+          }
+        }
+      }
+    },
+    "Mod slot 3 only": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Mod-Platz 3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod slot 3 only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo ranura de mod 3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emplacement de mod 3 uniquement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo slot mod 3"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modスロット3のみ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드 슬롯 3만"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somente slot de mod 3"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endast modplats 3"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅模组槽位 3"
+          }
+        }
+      }
+    },
+    "Mods": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moddar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模组"
+          }
+        }
+      }
+    },
+    "Mods folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod-Ordner"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mods folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de mods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier des mods"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartella mod"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modフォルダ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모드 폴더"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasta de mods"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moddmapp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模组文件夹"
           }
         }
       }
@@ -43521,6 +44353,70 @@
         }
       }
     },
+    "Where the build looks for mods (beside or inside the NSP folder by default).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wo der Build nach Mods sucht (standardmäßig neben oder im NSP-Ordner)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the build looks for mods (beside or inside the NSP folder by default)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dónde busca mods la compilación (junto a la carpeta NSP o dentro de ella, por defecto)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où la compilation cherche les mods (à côté du dossier NSP ou dedans, par défaut)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dove la build cerca le mod (accanto alla cartella NSP o al suo interno, per impostazione predefinita)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドがModを探す場所（既定ではNSPフォルダの横または中）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빌드가 모드를 찾는 위치입니다(기본값은 NSP 폴더 옆이나 안)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Onde a compilação procura mods (ao lado da pasta NSP ou dentro dela, por padrão)."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Var bygget letar efter moddar (bredvid eller i NSP-mappen som standard)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建时查找模组的位置（默认在 NSP 文件夹旁边或里面）。"
+          }
+        }
+      }
+    },
     "Where the left stick of the on-screen controls sits.": {
       "localizations": {
         "de": {
@@ -44349,6 +45245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "ZIP 压缩包"
+          }
+        }
+      }
+    },
+    "iCloud Drive › nxnative Mods": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Drive › nxnative Mods"
           }
         }
       }
